@@ -11,5 +11,5 @@ Neue Entscheidung: 0000-vorlage.md kopieren, fortlaufend nummerieren (0001-..., 
 | 0003 | PostgreSQL per Docker statt nativer Installation          | akzeptiert       | 17.11 |
 | 0004 | Auswahl der Abhängigkeiten                                | zu dokumentieren |       |
 | 0005 | Mandantenmodell: gemeinsames Schema mit Mandanten-Kennung | akzeptiert       | 28.11 |
-| 0006 | Rollenmodell: Beziehung statt Vererbung                   | zu dokumentieren |       |
+| 0006 | Rollenmodell: Beziehung statt Vererbung                   | akzeptiert | 30.11      |
 | 0007 | Umgang mit KI-Autovervollständigung in der IDE            | offen            |       |
