@@ -9,15 +9,15 @@
 | F05 | Projekt archivieren                             | funktional    | Projektleitung | UserStory2                          | 13        |
 | F06 | Projekt mehrere Mitarbeitende zuordnen          | funktional    | Projektleitung | UserStory3                          | 6         |
 | F07 | Aufgaben in einem Projekt erstellen             | funktional    | Mitarbeitende  | UserStory4                          | 7         |
-| F08 | Aufgaben bearbeiten                             | funktional    | Mitarbeitende  | UserStory4                          | 11        |
+| F08 | Aufgaben bearbeiten                             | funktional    | Mitarbeitende  | UserStory4                          | 14        |
 | F09 | Status einer Aufgabe ändern                     | funktional    | Mitarbeitende  | UserStory5                          | 8         |
 | F10 | Fortschritt anhand erledigter Aufgaben einsehen | funktional    | Projektleitung | UserStory6                          | 9         |
 | F11 | System anmelden                                 | funktional    | Benutzende     | UserStory7                          | 2         |
 | F12 | System abmelden                                 | funktional    | Benutzende     | UserStory7                          | 3         |
 | F13 | Projekte sehen nur mit Berechtigung             | funktional    | Benutzende     | UserStory8                          | 10        |
-| F14 | Aufgaben Mitarbeitenden zuweisen                | funktional    | Projektleitung | Szenario                            | 14        |
+| F14 | Aufgaben Mitarbeitenden zuweisen                | funktional    | Projektleitung | Szenario                            | 11        |
 | F15 | weitere Projektleitung eintragen                | funktional    | Projektleitung | eigene Ableitung: Ausfallsicherheit | 15        |
-| F16 | Kontoübersicht: eigenes Passwort ändern         | funktional    | Benutzende     | eigene Ableitung: Sicherheit        | 16        |
+| F16 | eigenes Passwort ändern         | funktional    | Benutzende     | eigene Ableitung: Sicherheit        | 16        |
 | Q1  | Wartbarkeit                                     | Qualität      |                | Szenario                            |           |
 | Q2  | Erweiterbarkeit                                 | Qualität      |                | Szenario                            |           |
 | Q3  | Skalierbarkeit                                  | Qualität      |                | Szenario                            |           |

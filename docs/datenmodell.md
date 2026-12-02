@@ -8,6 +8,7 @@ Entschieden
 - Status als Enum/Aufzählung
 - Aufgabe gehört zu einem Projekt
 
+
 Offen
 - Aufgabe - Projekt als kardinalität formulieren
 - Braucht eine Aufgabe ein Benutzerkonto, z. B. zuständig oder erstellt von?
