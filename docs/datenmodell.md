@@ -13,3 +13,6 @@
 - E-Mail Anmeldung eindeutig, Benutzername = Anzeige (nicht eindeutig)
 - Fortschritt wird berechnet, nicht gespeichert
 - Kunde ist nur Attribut von Projekt
+- RESTRICT anstatt CASCADE, damit nicht der Mandant gelöscht werden kann, 
+  wenn noch Referenzen von anderen Tabellen bestehen. 
+  Bei CASCADE kann aus Versehen der ganze Mandant mit den dazugehörigen Datensätzen gelöscht werden.
