@@ -1,15 +1,15 @@
 package io.github.pricelan.nexttask.domain;
 
-import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.hibernate.annotations.UuidGenerator;
+
 import java.util.UUID;
 
 @Entity
-@Table(name="projektrolle")
+@Table(name = "projektrolle")
 public class Projektrolle {
 
     @Id
@@ -27,16 +27,28 @@ public class Projektrolle {
     private String name;
 
 
-    protected Projektrolle(){ }
+    protected Projektrolle() {
+    }
 
     public Projektrolle(Mandant mandant, String name) {
         this.mandant = mandant;
         this.name = name;
     }
 
-    public UUID getId() {return id;}
-    public Mandant getMandant() {return mandant;}
-    public String getName() {return name;}
-    public void setName(String name) {this.name = name;}
+    public UUID getId() {
+        return id;
+    }
+
+    public Mandant getMandant() {
+        return mandant;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
 
 }
