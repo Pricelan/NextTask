@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface ZuweisungRepository extends JpaRepository<Zuweisung, UUID> {
     List<Zuweisung> findByAufgabe(Aufgabe aufgabe);
     List<Zuweisung> findByBenutzerkonto(Benutzerkonto benutzerkonto);
+
+    List<Zuweisung> aufgabe(Aufgabe aufgabe);
 }
