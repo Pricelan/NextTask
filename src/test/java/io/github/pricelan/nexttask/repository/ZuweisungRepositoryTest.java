@@ -11,8 +11,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -74,6 +76,39 @@ public class ZuweisungRepositoryTest {
         // Act + Assert
         assertThatThrownBy(() -> zuweisungRepository.saveAndFlush(new Zuweisung(marc, aufgabe)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+
+    }
+
+    @Test
+    void erlaubtZuweisungVonZweiBenutzern() {
+        // Arrange
+        zuweisungRepository.saveAndFlush((new Zuweisung(marc, aufgabe)));
+        zuweisungRepository.saveAndFlush((new Zuweisung(annika, aufgabe)));
+
+        // Act
+        entityManager.clear();
+        List<Zuweisung> gefunden = zuweisungRepository.findByAufgabe(aufgabe);
+
+        // Assert
+        assertThat(gefunden).hasSize(2);
+
+    }
+
+    @Test
+    void findetZuweisungenEinerBestimmtenAufgabe() {
+        // Arrange
+        Aufgabe aufgabe2 = aufgabeRepository.saveAndFlush(new Aufgabe(projekt, "aufgabe2", null));
+        zuweisungRepository.saveAndFlush((new Zuweisung(marc, aufgabe)));
+        zuweisungRepository.saveAndFlush((new Zuweisung(annika, aufgabe2)));
+
+        // Act
+        entityManager.clear();
+        List<Zuweisung> gefunden = zuweisungRepository.findByAufgabe(aufgabe);
+
+        // Assert
+        assertThat(gefunden).hasSize(1);
+        assertThat(gefunden).allMatch(z -> z.getAufgabe().getId().equals(aufgabe.getId()));
+
 
     }
 
