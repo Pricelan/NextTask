@@ -1,10 +1,10 @@
 # Gliederung
 
 1. Einleitung S.1
-2. Anforderungen und Technologie-Stack S.2-3
+2. Anforderungen und Technologie-Stack S.2
    - 2.1 Anforderungsanalyse
    - 2.2 Wahl des Technologie-Stacks
-3. Entwurf der Anwendung S.4-5
+3. Entwurf der Anwendung S.3-5
    - 3.1 Softwarearchitektur
    - 3.2 Datenbankstruktur
    - 3.3 Webseiten im Entwurf und Navigation
