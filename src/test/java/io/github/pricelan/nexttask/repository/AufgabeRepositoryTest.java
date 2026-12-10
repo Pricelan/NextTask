@@ -35,7 +35,7 @@ public class AufgabeRepositoryTest {
 
     @BeforeEach
     void datenAnlegen() {
-        mandant = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt x", null, null));
     }
 

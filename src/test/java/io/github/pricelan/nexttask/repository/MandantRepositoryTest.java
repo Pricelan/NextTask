@@ -22,23 +22,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
     @Test
     void speichertMandantUndLaedtIhnWieder() {
         // Arrange + Act
-        Mandant gespeichert = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant gespeichert = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
 
         // Assert
         assertThat(gespeichert.getId()).isNotNull();
         assertThat(mandantRepository.findById(gespeichert.getId()))
                 .get()
                 .extracting(Mandant::getName)
-                .isEqualTo("Priceland Digital");
+                .isEqualTo("Testmandant");
     }
 
     @Test
     void verhindertGleichenNamenUnabhaengigVonGrossKleinschreibung(){
         // Arrange
-        mandantRepository.saveAndFlush(new Mandant("REWE Digital"));
+        mandantRepository.saveAndFlush(new Mandant("Testmandant"));
 
         // Act + Assert
-        assertThatThrownBy(() -> mandantRepository.saveAndFlush(new Mandant("rewe digital")))
+        assertThatThrownBy(() -> mandantRepository.saveAndFlush(new Mandant("testmandant")))
         .isInstanceOf(DataIntegrityViolationException.class);
     }
 

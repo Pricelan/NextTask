@@ -33,7 +33,7 @@ class BenutzerkontoRepositoryTest {
     @Test
     void findetKontoPerEmailOhneGrossKleinschreibung() {
         // Arrange
-        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandantA, Systemrolle.PROJEKTLEITUNG, "Max.Muster@firma.de", "hash", "Max Muster"));
 
         // Act + Assert
@@ -47,7 +47,7 @@ class BenutzerkontoRepositoryTest {
     @Test
     void speichertBenutzerkontoUndLaedtEsWieder() {
         // Arrange
-        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         Benutzerkonto gespeichert = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandantA, Systemrolle.PROJEKTLEITUNG, "Max.Muster@firma.de", "hash", "Max Muster"));
         entityManager.clear();
 
@@ -64,8 +64,8 @@ class BenutzerkontoRepositoryTest {
     @Test
     void verhindertGleicheEmailUnabhaengigVonMandantUndSchreibweise() {
         // Arrange
-        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
-        Mandant mandantB = mandantRepository.saveAndFlush(new Mandant("REWE Digital"));
+        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Mandant mandantB = mandantRepository.saveAndFlush(new Mandant("TestmandantB"));
         benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandantA, Systemrolle.PROJEKTLEITUNG, "MAX.MUSTER@FIRMA.DE", "hash", "Max Muster"));
 
 
@@ -79,14 +79,18 @@ class BenutzerkontoRepositoryTest {
     @Test
     void erlaubtGleichenBenutzername() {
         // Arrange
-        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
 
         // Act
-        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandantA, Systemrolle.PROJEKTLEITUNG, "MAX.MUSTER@FIRMA.DE", "hash", "Max Muster"));
-        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandantA, Systemrolle.PROJEKTLEITUNG, "max@firma.de", "hash", "Max Muster"));
+        Benutzerkonto kontoA = benutzerkontoRepository.saveAndFlush(
+                new Benutzerkonto(mandantA, Systemrolle.PROJEKTLEITUNG, "MAX.MUSTER@FIRMA.DE", "hash", "Max Muster"));
+        Benutzerkonto kontoB = benutzerkontoRepository.saveAndFlush(
+                new Benutzerkonto(mandantA, Systemrolle.PROJEKTLEITUNG, "max@firma.de", "hash", "Max Muster"));
 
         // Assert
-        assertThat(benutzerkontoRepository.findAll()).hasSize(2);
+        assertThat(benutzerkontoRepository.findAll())
+                .extracting(Benutzerkonto::getId)
+                .contains(kontoA.getId(), kontoB.getId());
     }
 
 }

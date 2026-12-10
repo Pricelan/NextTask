@@ -43,7 +43,7 @@ public class ZuweisungRepositoryTest {
 
     @BeforeEach
     void datenAnlegen() {
-        mandant = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt x", null, null));
         marc = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "test@test.de", "hash", "Marc Test"));
         annika = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "test2@test.de", "hash", "Annika Test"));

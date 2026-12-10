@@ -27,7 +27,7 @@ class ProjektrolleRepositoryTest {
     @Test
     void speichertProjektrolleUndLaedtSieWieder() {
         // Arrange
-        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
 
         // Act
         Projektrolle gespeichert = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
@@ -43,7 +43,7 @@ class ProjektrolleRepositoryTest {
     @Test
     void verhindertGleichenNamenBeimSelbenMandanten() {
         // Arrange
-        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
 
         // Act + Assert
@@ -54,15 +54,17 @@ class ProjektrolleRepositoryTest {
     @Test
     void erlaubtGleicheProjektrolleBeiZweiMandanten() {
         // Arrange
-        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
-        Mandant mandantB = mandantRepository.saveAndFlush(new Mandant("REWE Digital"));
+        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Mandant mandantB = mandantRepository.saveAndFlush(new Mandant("TestmandantB"));
 
         // Act
-        projektrolleRepository.saveAndFlush(new Projektrolle(mandantA, "Projektleitung"));
-        projektrolleRepository.saveAndFlush(new Projektrolle(mandantB, "Projektleitung"));
+        Projektrolle rolleA = projektrolleRepository.saveAndFlush(new Projektrolle(mandantA, "Projektleitung"));
+        Projektrolle rolleB = projektrolleRepository.saveAndFlush(new Projektrolle(mandantB, "Projektleitung"));
 
         // Assert
-        assertThat(projektrolleRepository.findAll()).hasSize(2);
+        assertThat(projektrolleRepository.findAll())
+                .extracting(Projektrolle::getId)
+                .contains(rolleA.getId(), rolleB.getId());
 
 
     }

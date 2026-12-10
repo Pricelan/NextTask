@@ -33,13 +33,13 @@ class ProjektRepositoryTest {
         // Arrange
         Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("MandantA"));
         // Act
-        Projekt gespeichert = projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Priceland Digital", "Textbeschreibung"));
+        Projekt gespeichert = projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Testmandant", "Textbeschreibung"));
         entityManager.clear();
         Projekt geladen = projektRepository.findById(gespeichert.getId()).orElseThrow();
 
         // Assert
         assertThat(geladen.getName()).isEqualTo("Digitalisierung");
-        assertThat(geladen.getKunde()).isEqualTo("Priceland Digital");
+        assertThat(geladen.getKunde()).isEqualTo("Testmandant");
         assertThat(geladen.getBeschreibung()).isEqualTo("Textbeschreibung");
 
     }
@@ -63,21 +63,23 @@ class ProjektRepositoryTest {
     @Test
     void erlaubtGleichenProjektnamenBeimSelbenMandanten() {
         // Arrange
-        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
 
         // Act
-        projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Priceland Digital", "Textbeschreibung"));
-        projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Priceland Digital", "Textbeschreibung"));
+        Projekt projektA = projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Testmandant", "Textbeschreibung"));
+        Projekt projektB = projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Testmandant", "Textbeschreibung"));
 
         // Assert
-        assertThat(projektRepository.findAll()).hasSize(2);
+        assertThat(projektRepository.findAll())
+                .extracting(Projekt::getId)
+                .contains(projektA.getId(), projektB.getId());
     }
 
     @Test
     void archiviertProjekt() {
         // Arrange
-        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
-        Projekt projekt = projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Priceland Digital", "Textbeschreibung"));
+        Mandant mandantA = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Projekt projekt = projektRepository.saveAndFlush(new Projekt(mandantA, "Digitalisierung", "Testmandant", "Textbeschreibung"));
 
         assertThat(projekt.isArchiviert()).isFalse();
 

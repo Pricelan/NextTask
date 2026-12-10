@@ -39,7 +39,7 @@ class MitgliedschaftRepositoryTest {
 
     @BeforeEach
     void datenAnlegen() {
-        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Priceland Digital"));
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "max.muster@firma.de", "hash", "Max Muster"));
         projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt x", null, null));
         projektleitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
@@ -76,11 +76,13 @@ class MitgliedschaftRepositoryTest {
         Projekt projektB = projektRepository.saveAndFlush(new Projekt(projekt.getMandant(), "Project Y", null, null));
 
         // Act
-        mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projekt, benutzer, mitarbeitende));
-        mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projektB, benutzer, mitarbeitende));
+        Mitgliedschaft mitgliedschaftA = mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projekt, benutzer, mitarbeitende));
+        Mitgliedschaft mitgliedschaftB = mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projektB, benutzer, mitarbeitende));
 
         // Assert
-        assertThat(mitgliedschaftRepository.findAll()).hasSize(2);
+        assertThat(mitgliedschaftRepository.findAll())
+                .extracting(Mitgliedschaft::getId)
+                .contains(mitgliedschaftA.getId(), mitgliedschaftB.getId());
     }
 
     @Test
