@@ -13,6 +13,7 @@ Hinweise für mich:
 |-------------------|------------------|----------------------------|--------|----------|
 | Claude            | Opus 5.5         | Projektplanung,Erklärungen | aktiv  | 17.11.26 |
 | IntelliJ/Mendo.io |                  | Debugging, Code-Hilfe      | aktiv  | 30.11.26 |
+| Mockflow Mida |                  | Mockups erstellen     | aktiv  | 11.12.26 |
 
 ## Einträge
 
