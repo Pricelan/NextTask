@@ -2,7 +2,7 @@
 
 Format: Von → Nach : Ereignis [Guard]
 "Angemeldet" = zusammengesetzter Zustand mit allen Seiten nach dem Login.
-Transitionen vom Rand von "Angemeldet" gelten für jede Seite darin.
+Rückwege aus Formularen und Dialogen sind im Diagramm als Notiz zusammengefasst.
 
 ## Start und Anmeldung
 - Initial → Login
@@ -23,8 +23,8 @@ Transitionen vom Rand von "Angemeldet" gelten für jede Seite darin.
 
 ## Formulare und Dialoge
 - Projekt anlegen → Projektdetail : Speichern
-- Projekt anlegen → Projekte : Abbrechen
-- Projekt bearbeiten → Projektdetail : Speichern / Abbrechen
+- Projekt anlegen → aufrufende Seite (Startseite oder Projekte) : Abbrechen
+- Projekt bearbeiten → aufrufende Seite (Projekte oder Projektdetail) : Speichern / Abbrechen
 - Aufgabe erstellen → Projektdetail : Speichern / Abbrechen
 - Aufgaben → Aufgabe bearbeiten : Bearbeiten
 - Aufgabe bearbeiten → Aufgaben : Speichern / Abbrechen
@@ -36,6 +36,7 @@ Transitionen vom Rand von "Angemeldet" gelten für jede Seite darin.
 - Angemeldet → Benutzerverwaltung : Menü "Benutzerverwaltung" [Admin]
 - Angemeldet → Kontoübersicht : Avatar anklicken
 - Angemeldet → Login : Abmelden
+- Im Diagramm als Notiz dargestellt; nur "Abmelden" ist als Pfeil gezeichnet.
 
 ## Ohne Seitenwechsel (keine Transition)
 - Status ändern (Aufgaben), Archivieren/Reaktivieren (Projekte),
