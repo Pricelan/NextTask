@@ -11,6 +11,8 @@ import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.Layout;
 import com.vaadin.flow.spring.security.AuthenticationContext;
+import io.github.pricelan.nexttask.service.BenutzerkontoService;
+import io.github.pricelan.nexttask.service.dto.BenutzerInfoDto;
 import jakarta.annotation.security.PermitAll;
 
 @Layout
@@ -18,9 +20,11 @@ import jakarta.annotation.security.PermitAll;
 public class MainLayout extends AppLayout {
 
     private final AuthenticationContext authenticationContext;
+    private final BenutzerkontoService benutzerkontoService;
 
-    public MainLayout(AuthenticationContext authenticationContext) {
+    public MainLayout(AuthenticationContext authenticationContext, BenutzerkontoService benutzerkontoService) {
         this.authenticationContext = authenticationContext;
+        this.benutzerkontoService = benutzerkontoService;
 
         addToNavbar(erstelleKopfzeile());
         addToDrawer(erstelleSeitenleiste());
@@ -28,10 +32,13 @@ public class MainLayout extends AppLayout {
 
     private Component erstelleKopfzeile() {
         H1 title = new H1("NextTask");
-        Span benutzer = new Span(authenticationContext.getPrincipalName().orElse(""));
+        String email = authenticationContext.getPrincipalName().orElse("");
+        BenutzerInfoDto info = benutzerkontoService.findeBenutzerInfo(email);
+        Span mandant = new Span(info.mandant());
+        Span benutzer = new Span(info.benutzername() + " (" + info.rolle() +")");
         Button abmelden = new Button("Abmelden", e -> authenticationContext.logout());
 
-        HorizontalLayout layout = new HorizontalLayout(title, benutzer, abmelden);
+        HorizontalLayout layout = new HorizontalLayout(title, benutzer, abmelden, mandant);
         layout.setWidthFull();
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
         return layout;
@@ -43,7 +50,7 @@ public class MainLayout extends AppLayout {
         sideNav.addItem(new SideNavItem("Projekte", "projekte"));
         sideNav.addItem(new SideNavItem("Aufgaben", "aufgaben"));
 
-        if (authenticationContext.hasRole("ADMIN")){
+        if (authenticationContext.hasRole("ADMIN")) {
             sideNav.addItem(new SideNavItem("Benutzerverwaltung", "benutzer"));
         }
         return sideNav;
