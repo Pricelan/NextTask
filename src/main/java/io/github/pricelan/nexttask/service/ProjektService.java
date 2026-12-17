@@ -14,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
-
 @Service
 public class ProjektService {
 
@@ -29,6 +27,17 @@ public class ProjektService {
         this.benutzerkontoRepository = benutzerkontoRepository;
         this.mitgliedschaftRepository = mitgliedschaftRepository;
     }
+
+    private String ermittleProjektleitung(Projekt projekt) {
+        List<String> namen = new ArrayList<>();
+        for (Mitgliedschaft mitgliedschaft : mitgliedschaftRepository.findByProjekt(projekt)) {
+            if (mitgliedschaft.getProjektrolle().getName().equals("Projektleitung")) {
+                namen.add(mitgliedschaft.getBenutzerkonto().getBenutzername());
+            }
+        }
+        return String.join(", ", namen);
+    }
+
 
     @Transactional(readOnly = true)
     public List<ProjektUebersichtDto> findeMeineAktivenProjekte(String email) {
@@ -46,10 +55,10 @@ public class ProjektService {
             long erledigt = aufgabeRepository.countByProjektAndAufgabenStatus(projekt, AufgabenStatus.ERLEDIGT);
             int fortschritt = gesamt == 0 ? 0 : (int) (erledigt * 100 / gesamt);
 
-            String projektleitung = "";
+            String projektleitung = ermittleProjektleitung(projekt);
 
             ergebnis.add(new ProjektUebersichtDto(
-                    projekt.getId(), projekt.getName(), projektleitung, fortschritt, gesamt-erledigt
+                    projekt.getId(), projekt.getName(), projektleitung, fortschritt, gesamt - erledigt
             ));
 
         }
