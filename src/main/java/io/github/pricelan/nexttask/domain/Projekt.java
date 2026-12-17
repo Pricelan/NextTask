@@ -38,6 +38,8 @@ public class Projekt {
     private Instant archiviertAm;
 
 
+
+
     protected Projekt() {
     }
 
@@ -91,5 +93,9 @@ public class Projekt {
 
     public boolean isArchiviert(){
         return archiviertAm != null;
+    }
+
+    public void reaktivieren(){
+        this.archiviertAm = null;
     }
 }

@@ -24,7 +24,7 @@ public class Aufgabe {
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
-    private AufgabenStatus aufgabenstatus;
+    private AufgabenStatus aufgabenStatus;
 
     @NotBlank
     @Size(max = 200)
@@ -39,7 +39,7 @@ public class Aufgabe {
 
     public Aufgabe(Projekt projekt, String name, String beschreibung) {
         this.projekt = projekt;
-        this.aufgabenstatus = AufgabenStatus.OFFEN;
+        this.aufgabenStatus = AufgabenStatus.OFFEN;
         this.name = name;
         this.beschreibung = beschreibung;
     }
@@ -62,11 +62,11 @@ public class Aufgabe {
     }
 
     public AufgabenStatus getAufgabenStatus() {
-        return aufgabenstatus;
+        return aufgabenStatus;
     }
 
     public void setAufgabenStatus(AufgabenStatus aufgabenStatus) {
-        this.aufgabenstatus = aufgabenStatus;
+        this.aufgabenStatus = aufgabenStatus;
     }
 
     public void setName(String name) {
