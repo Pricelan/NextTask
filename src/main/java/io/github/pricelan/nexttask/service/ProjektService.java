@@ -1,18 +1,14 @@
 package io.github.pricelan.nexttask.service;
 
-import io.github.pricelan.nexttask.domain.AufgabenStatus;
-import io.github.pricelan.nexttask.domain.Benutzerkonto;
-import io.github.pricelan.nexttask.domain.Mitgliedschaft;
-import io.github.pricelan.nexttask.domain.Projekt;
-import io.github.pricelan.nexttask.repository.AufgabeRepository;
-import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
-import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
+import io.github.pricelan.nexttask.domain.*;
+import io.github.pricelan.nexttask.repository.*;
 import io.github.pricelan.nexttask.service.dto.ProjektUebersichtDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ProjektService {
@@ -20,12 +16,16 @@ public class ProjektService {
     private final MitgliedschaftRepository mitgliedschaftRepository;
     private final BenutzerkontoRepository benutzerkontoRepository;
     private final AufgabeRepository aufgabeRepository;
+    private final ProjektRepository projektRepository;
+    private final ProjektrolleRepository projektrolleRepository;
 
 
-    public ProjektService(MitgliedschaftRepository mitgliedschaftRepository, BenutzerkontoRepository benutzerkontoRepository, AufgabeRepository aufgabeRepository) {
+    public ProjektService(MitgliedschaftRepository mitgliedschaftRepository, BenutzerkontoRepository benutzerkontoRepository, AufgabeRepository aufgabeRepository, ProjektRepository projektRepository, ProjektrolleRepository projektrolleRepository) {
         this.aufgabeRepository = aufgabeRepository;
         this.benutzerkontoRepository = benutzerkontoRepository;
         this.mitgliedschaftRepository = mitgliedschaftRepository;
+        this.projektRepository = projektRepository;
+        this.projektrolleRepository = projektrolleRepository;
     }
 
     private String ermittleProjektleitung(Projekt projekt) {
@@ -64,6 +64,34 @@ public class ProjektService {
         }
         return ergebnis;
 
+    }
+
+    @Transactional
+    public UUID projektAnlegen(String email, String name, String kunde, String beschreibung) {
+        Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
+        if (konto.getSystemrolle() != Systemrolle.PROJEKTLEITUNG) {
+            throw new KeineBerechtigungException("Nur die Projektleitung darf Projekte anlegen.");
+        }
+
+        Mandant mandant = konto.getMandant();
+        Projekt projekt = projektRepository.save(new Projekt(mandant, name, kunde, beschreibung));
+
+        Projektrolle leitung = projektrolleRepository.findByMandantAndName(mandant, "Projektleitung")
+                .orElseThrow(() -> new IllegalStateException("Rolle Projektleitung fehlt für Mandant"));
+
+        mitgliedschaftRepository.save(new Mitgliedschaft(projekt, konto, leitung));
+
+        return projekt.getId();
+    }
+
+    private boolean istProjektleitung(Projekt projekt, Benutzerkonto konto) {
+        for (Mitgliedschaft mitgliedschaft : mitgliedschaftRepository.findByProjekt(projekt)) {
+            if (mitgliedschaft.getBenutzerkonto().getId().equals(konto.getId())
+                    && mitgliedschaft.getProjektrolle().getName().equals("Projektleitung")) {
+                return true;
+            }
+        }
+        return false;
     }
 
 
