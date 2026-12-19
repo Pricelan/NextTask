@@ -13,11 +13,14 @@ import java.util.UUID;
 @Service
 public class ProjektService {
 
+    private static final String PROJEKTLEITUNG = "Projektleitung";
+
     private final MitgliedschaftRepository mitgliedschaftRepository;
     private final BenutzerkontoRepository benutzerkontoRepository;
     private final AufgabeRepository aufgabeRepository;
     private final ProjektRepository projektRepository;
     private final ProjektrolleRepository projektrolleRepository;
+    
 
 
     public ProjektService(MitgliedschaftRepository mitgliedschaftRepository, BenutzerkontoRepository benutzerkontoRepository, AufgabeRepository aufgabeRepository, ProjektRepository projektRepository, ProjektrolleRepository projektrolleRepository) {
@@ -31,7 +34,7 @@ public class ProjektService {
     private String ermittleProjektleitung(Projekt projekt) {
         List<String> namen = new ArrayList<>();
         for (Mitgliedschaft mitgliedschaft : mitgliedschaftRepository.findByProjekt(projekt)) {
-            if (mitgliedschaft.getProjektrolle().getName().equals("Projektleitung")) {
+            if (mitgliedschaft.getProjektrolle().getName().equals(PROJEKTLEITUNG)) {
                 namen.add(mitgliedschaft.getBenutzerkonto().getBenutzername());
             }
         }
@@ -76,7 +79,7 @@ public class ProjektService {
         Mandant mandant = konto.getMandant();
         Projekt projekt = projektRepository.save(new Projekt(mandant, name, kunde, beschreibung));
 
-        Projektrolle leitung = projektrolleRepository.findByMandantAndName(mandant, "Projektleitung")
+        Projektrolle leitung = projektrolleRepository.findByMandantAndName(mandant, PROJEKTLEITUNG)
                 .orElseThrow(() -> new IllegalStateException("Rolle Projektleitung fehlt für Mandant"));
 
         mitgliedschaftRepository.save(new Mitgliedschaft(projekt, konto, leitung));
@@ -87,7 +90,7 @@ public class ProjektService {
     private boolean istProjektleitung(Projekt projekt, Benutzerkonto konto) {
         for (Mitgliedschaft mitgliedschaft : mitgliedschaftRepository.findByProjekt(projekt)) {
             if (mitgliedschaft.getBenutzerkonto().getId().equals(konto.getId())
-                    && mitgliedschaft.getProjektrolle().getName().equals("Projektleitung")) {
+                    && mitgliedschaft.getProjektrolle().getName().equals(PROJEKTLEITUNG)) {
                 return true;
             }
         }
