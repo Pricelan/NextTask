@@ -20,7 +20,6 @@ public class ProjektService {
     private final AufgabeRepository aufgabeRepository;
     private final ProjektRepository projektRepository;
     private final ProjektrolleRepository projektrolleRepository;
-    
 
 
     public ProjektService(MitgliedschaftRepository mitgliedschaftRepository, BenutzerkontoRepository benutzerkontoRepository, AufgabeRepository aufgabeRepository, ProjektRepository projektRepository, ProjektrolleRepository projektrolleRepository) {
@@ -95,6 +94,32 @@ public class ProjektService {
             }
         }
         return false;
+    }
+
+    private Projekt ladeProjektAlsLeitung(String email, UUID projektId, String aktion) {
+        Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
+
+        Projekt projekt = projektRepository.findById(projektId)
+                .orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
+
+        if (!istProjektleitung(projekt, konto)) {
+            throw new KeineBerechtigungException("Nur die Projektleitung dieses Projekts darf es " + aktion + ".");
+        }
+        return projekt;
+    }
+
+    @Transactional
+    public void projektArchivieren(String email, UUID projektId) {
+        Projekt projekt = ladeProjektAlsLeitung(email, projektId, "archivieren");
+
+        projekt.archivieren();
+    }
+
+    @Transactional
+    public void projektReaktivieren(String email, UUID projektId) {
+        Projekt projekt = ladeProjektAlsLeitung(email, projektId, "reaktivieren");
+
+        projekt.reaktivieren();
     }
 
 
