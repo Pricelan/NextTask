@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -134,6 +135,42 @@ public class ProjektServiceTest {
         assertThat(ergebnis).hasSize(1);
         ProjektUebersichtDto dto = ergebnis.get(0);
         assertThat(dto.name()).isEqualTo("ProjektA");
+    }
+
+    @Test
+    void projektleitungLegtProjektAnUndWirdMitglied() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "LEA.LEITUNG@PRICELAND.EXAMPLE", "hash", "Lea Leitung"));
+        Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        projektService.projektAnlegen("LEA.LEITUNG@PRICELAND.EXAMPLE", "Projekt", "Testkunde", "Beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte("LEA.LEITUNG@PRICELAND.EXAMPLE");
+
+        // Assert
+        assertThat(ergebnis).hasSize(1);
+        ProjektUebersichtDto dto = ergebnis.get(0);
+        assertThat(dto.name()).isEqualTo("Projekt");
+        assertThat(dto.projektleitung()).isEqualTo("Lea Leitung");
+
+    }
+
+    @Test
+    void mitarbeitenderDarfKeinProjektAnlegen() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "TOM.TEAM@PRICELAND.EXAMPLE", "hash", "Tom Team"));
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act & Assert
+        assertThatThrownBy(() -> projektService.projektAnlegen("TOM.TEAM@PRICELAND.EXAMPLE", "Projekt", "Testkunde", "Beschreibung")).isInstanceOf(KeineBerechtigungException.class);
+
     }
 
 }
