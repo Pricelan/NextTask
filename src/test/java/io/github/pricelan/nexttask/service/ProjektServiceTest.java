@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -170,6 +171,25 @@ public class ProjektServiceTest {
 
         // Act & Assert
         assertThatThrownBy(() -> projektService.projektAnlegen("TOM.TEAM@PRICELAND.EXAMPLE", "Projekt", "Testkunde", "Beschreibung")).isInstanceOf(KeineBerechtigungException.class);
+
+    }
+
+    @Test
+    void fremdeProjektleitungDarfNichtArchivieren() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        Benutzerkonto benutzerA = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "LEA.LEITUNG@PRICELAND.EXAMPLE", "hash", "Lea Leitung"));
+        Benutzerkonto benutzerB = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "PAUL.LEITUNG@PRICELAND.EXAMPLE", "hash", "Paul Leitung"));
+        entityManager.flush();
+        entityManager.clear();
+        UUID projektId = projektService.projektAnlegen("Lea.Leitung@priceland.example", "Projekt", "Testkunde", "Beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act & Assert
+        assertThatThrownBy(()-> projektService.projektArchivieren("Paul.Leitung@priceland.example",projektId))
+                .isInstanceOf(KeineBerechtigungException.class);
 
     }
 
