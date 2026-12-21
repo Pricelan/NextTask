@@ -80,4 +80,16 @@ public class AufgabeService {
 
     }
 
+    @Transactional
+    public void aufgabeBearbeiten(String email, UUID aufgabeId, String name, String beschreibung) {
+        Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId)
+                .orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
+        Projekt projekt = aufgabe.getProjekt();
+        pruefeMitglied(projekt, email);
+        pruefeNichtArchiviert(projekt);
+        aufgabe.bearbeiten(name, beschreibung);
+
+
+    }
+
 }

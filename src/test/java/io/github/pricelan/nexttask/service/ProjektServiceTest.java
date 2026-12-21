@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
-public class ProjektServiceTest {
+class ProjektServiceTest {
 
     @Autowired
     private ProjektRepository projektRepository;
@@ -188,7 +188,7 @@ public class ProjektServiceTest {
         entityManager.clear();
 
         // Act & Assert
-        assertThatThrownBy(()-> projektService.projektArchivieren("Paul.Leitung@priceland.example",projektId))
+        assertThatThrownBy(() -> projektService.projektArchivieren("Paul.Leitung@priceland.example", projektId))
                 .isInstanceOf(KeineBerechtigungException.class);
 
     }

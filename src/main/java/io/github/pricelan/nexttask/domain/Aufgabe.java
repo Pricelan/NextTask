@@ -76,4 +76,9 @@ public class Aufgabe {
     public void setBeschreibung(String beschreibung) {
         this.beschreibung = beschreibung;
     }
+
+    public void bearbeiten(String name, String beschreibung) {
+        this.name = name;
+        this.beschreibung = beschreibung;
+    }
 }
