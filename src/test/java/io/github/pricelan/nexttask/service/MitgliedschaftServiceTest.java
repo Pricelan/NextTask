@@ -1,0 +1,76 @@
+package io.github.pricelan.nexttask.service;
+
+
+import io.github.pricelan.nexttask.TestcontainersConfiguration;
+import io.github.pricelan.nexttask.domain.Benutzerkonto;
+import io.github.pricelan.nexttask.domain.Mandant;
+import io.github.pricelan.nexttask.domain.Projektrolle;
+import io.github.pricelan.nexttask.domain.Systemrolle;
+import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
+import io.github.pricelan.nexttask.repository.MandantRepository;
+import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+@Transactional
+class MitgliedschaftServiceTest {
+
+    @Autowired
+    private MitgliedschaftService mitgliedschaftService;
+    @Autowired
+    private AufgabeService aufgabeService;
+    @Autowired
+    private ProjektService projektService;
+    @Autowired
+    private MandantRepository mandantRepository;
+    @Autowired
+    private ProjektrolleRepository projektrolleRepository;
+    @Autowired
+    private BenutzerkontoRepository benutzerkontoRepository;
+    @Autowired
+    private EntityManager entityManager;
+
+    private static final String LEA = "Lea.leitung@priceland.example";
+    private static final String TOM = "Tom.team@priceland.example";
+    private UUID projektId;
+
+    @BeforeEach
+    void vorbereiten() {
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        Projektrolle mitarbeitende = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Mitarbeitende"));
+        Benutzerkonto benutzer1 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        Benutzerkonto benutzer2 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, "hash", "Tom Team"));
+        entityManager.flush();
+        entityManager.clear();
+        projektId = projektService.projektAnlegen(LEA, "projekt", "kunde", "beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    @Test
+    void mitarbeiterWirdZugeordnetUndDarfAufgabeAnlegen() {
+        // Act
+        mitgliedschaftService.mitgliedHinzufuegen(LEA, projektId, TOM);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Assert
+        UUID aufgabeId = aufgabeService.aufgabeAnlegen(TOM, projektId, "name", "beschreibung");
+        entityManager.flush();
+        assertThat(aufgabeId).isNotNull();
+    }
+
+
+}

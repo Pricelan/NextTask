@@ -1,0 +1,59 @@
+package io.github.pricelan.nexttask.service;
+
+
+import io.github.pricelan.nexttask.domain.Benutzerkonto;
+import io.github.pricelan.nexttask.domain.Mitgliedschaft;
+import io.github.pricelan.nexttask.domain.Projekt;
+import io.github.pricelan.nexttask.domain.Projektrolle;
+import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
+import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
+import io.github.pricelan.nexttask.repository.ProjektRepository;
+import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+public class MitgliedschaftService {
+
+    private static final String PROJEKTLEITUNG = "Projektleitung";
+    private static final String MITARBEITENDE = "Mitarbeitende";
+
+    private final MitgliedschaftRepository mitgliedschaftRepository;
+    private final BenutzerkontoRepository benutzerkontoRepository;
+    private final ProjektRepository projektRepository;
+    private final ProjektrolleRepository projektrolleRepository;
+
+    public MitgliedschaftService(MitgliedschaftRepository mitgliedschaftRepository, BenutzerkontoRepository benutzerkontoRepository, ProjektRepository projektRepository, ProjektrolleRepository projektrolleRepository) {
+        this.mitgliedschaftRepository = mitgliedschaftRepository;
+        this.benutzerkontoRepository = benutzerkontoRepository;
+        this.projektRepository = projektRepository;
+        this.projektrolleRepository = projektrolleRepository;
+
+    }
+
+    @Transactional
+    public void mitgliedHinzufuegen(String leitungEmail, UUID projektId, String mitarbeiterEmail) {
+        Projekt projekt = projektRepository.findById(projektId).orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
+        Benutzerkonto leitung = benutzerkontoRepository.findByEmailIgnoreCase(leitungEmail).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
+        if (!mitgliedschaftRepository.existsByProjektAndBenutzerkontoAndProjektrolle_Name(projekt, leitung, PROJEKTLEITUNG)) {
+            throw new KeineBerechtigungException("Nur die Projektleitung darf Mitglieder hinzufügen");
+        }
+        if (projekt.isArchiviert()) {
+            throw new IllegalStateException("Projekt ist archiviert");
+        }
+        Benutzerkonto mitarbeiter = benutzerkontoRepository.findByEmailIgnoreCase(mitarbeiterEmail).orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+        if (!projekt.getMandant().getId().equals(mitarbeiter.getMandant().getId())) {
+            throw new IllegalArgumentException("Mitarbeiter gehört nicht zum Unternehmen");
+        }
+        if (mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, mitarbeiter)) {
+            throw new IllegalStateException("Der Mitarbeiter ist bereits Mitglied");
+        }
+        Projektrolle rolle = projektrolleRepository.findByMandantAndName(projekt.getMandant(), MITARBEITENDE)
+                .orElseThrow(() -> new IllegalStateException("Rolle Mitarbeiter fehlt für Mandant"));
+        mitgliedschaftRepository.save(new Mitgliedschaft(projekt, mitarbeiter, rolle));
+    }
+
+
+}

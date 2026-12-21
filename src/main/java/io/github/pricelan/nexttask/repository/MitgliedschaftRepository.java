@@ -16,4 +16,6 @@ public interface MitgliedschaftRepository extends JpaRepository<Mitgliedschaft, 
 
     boolean existsByProjektAndBenutzerkonto(Projekt projekt, Benutzerkonto konto);
 
+    boolean existsByProjektAndBenutzerkontoAndProjektrolle_Name(Projekt projekt, Benutzerkonto konto, String rollenname);
+
 }
