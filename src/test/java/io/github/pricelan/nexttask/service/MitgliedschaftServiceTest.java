@@ -2,10 +2,7 @@ package io.github.pricelan.nexttask.service;
 
 
 import io.github.pricelan.nexttask.TestcontainersConfiguration;
-import io.github.pricelan.nexttask.domain.Benutzerkonto;
-import io.github.pricelan.nexttask.domain.Mandant;
-import io.github.pricelan.nexttask.domain.Projektrolle;
-import io.github.pricelan.nexttask.domain.Systemrolle;
+import io.github.pricelan.nexttask.domain.*;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
@@ -20,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -72,5 +70,10 @@ class MitgliedschaftServiceTest {
         assertThat(aufgabeId).isNotNull();
     }
 
-
+    @Test
+    void mitarbeiterDarfNiemandenHinzufuegen() {
+        // Act + Assert
+        assertThatThrownBy(()-> mitgliedschaftService.mitgliedHinzufuegen(TOM, projektId, TOM))
+                .isInstanceOf(KeineBerechtigungException.class);
+    }
 }
