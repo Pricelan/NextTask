@@ -8,11 +8,16 @@ import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.service.dto.BenutzerInfoDto;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Locale;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,6 +28,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 class BenutzerkontoServiceTest {
 
+    private static final String ADMIN = "admin@priceland.example";
+    private static final String LEA = "lea.leitung@priceland.example";
+    private Mandant mandant;
+
     @Autowired
     private MandantRepository mandantRepository;
     @Autowired
@@ -31,6 +40,18 @@ class BenutzerkontoServiceTest {
     private EntityManager entityManager;
     @Autowired
     private BenutzerkontoService benutzerkontoService;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void vorbereiten() {
+        mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.ADMIN, ADMIN,
+                "hash", "Administrator"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "Hash", "Lea Leitung"));
+        entityManager.flush();
+        entityManager.clear();
+    }
 
     @Test
     void liefertNameRolleUndMandant() {
@@ -55,4 +76,36 @@ class BenutzerkontoServiceTest {
 
 
     }
+
+    @Test
+    void adminLegtKontoAn() {
+        // Act
+        UUID id = benutzerkontoService.kontoAnlegen(ADMIN, "tom.team@priceland.example", "Tom Team", "geheim123", Systemrolle.MITARBEITENDE);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Assert
+        Benutzerkonto konto = benutzerkontoRepository.findById(id).orElseThrow();
+        assertThat(konto.getSystemrolle()).isEqualTo(Systemrolle.MITARBEITENDE);
+        assertThat(konto.getMandant().getId()).isEqualTo(mandant.getId());
+        assertThat(konto.getPasswortHash()).isNotEqualTo("geheim123");
+        assertThat(passwordEncoder.matches("geheim123", konto.getPasswortHash())).isTrue();
+
+    }
+
+    @Test
+    void nichtAdminDarfKeinKontoAnlegen() {
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(LEA, "tom.team@priceland.example", "Tom Team", "geheim123", Systemrolle.MITARBEITENDE))
+                .isInstanceOf(KeineBerechtigungException.class);
+    }
+
+    @Test
+    void doppelteEmailWirdAbgelehnt() {
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(ADMIN, LEA.toUpperCase(), "Lea Leitung", "geheim123", Systemrolle.PROJEKTLEITUNG))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+
 }
