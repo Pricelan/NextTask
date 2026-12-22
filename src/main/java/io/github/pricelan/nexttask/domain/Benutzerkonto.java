@@ -62,10 +62,6 @@ public class Benutzerkonto {
         this.email = email;
     }
 
-    public void setPasswortHash(String passwortHash) {
-        this.passwortHash = passwortHash;
-    }
-
     public String getPasswortHash() {
         return passwortHash;
     }
@@ -96,6 +92,10 @@ public class Benutzerkonto {
 
     public void systemrolleAendern(Systemrolle systemrolle) {
         this.systemrolle = systemrolle;
+    }
+
+    public void passwortHashAendern(String passwortHash) {
+        this.passwortHash = passwortHash;
     }
 }
 

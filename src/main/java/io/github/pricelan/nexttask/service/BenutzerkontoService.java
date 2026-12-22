@@ -51,7 +51,7 @@ public class BenutzerkontoService {
     }
 
     @Transactional
-    public void systemrolleAendern(String adminEmail, String zielEmail, Systemrolle neueRolle){
+    public void systemrolleAendern(String adminEmail, String zielEmail, Systemrolle neueRolle) {
         Benutzerkonto admin = benutzerkontoRepository.findByEmailIgnoreCase(adminEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
         if (admin.getSystemrolle() != Systemrolle.ADMIN) {
@@ -68,6 +68,16 @@ public class BenutzerkontoService {
             throw new IllegalStateException("Es muss ein Admin vorhanden sein");
         }
         zielKonto.systemrolleAendern(neueRolle);
+    }
+
+    @Transactional
+    public void passwortAendern(String email, String altesPasswort, String neuesPasswort) {
+        Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+        if (!passwordEncoder.matches(altesPasswort, konto.getPasswortHash())) {
+            throw new KeineBerechtigungException("Passwort nicht korrekt");
+        }
+        konto.passwortHashAendern(passwordEncoder.encode(neuesPasswort));
     }
 
 

@@ -30,6 +30,7 @@ class BenutzerkontoServiceTest {
 
     private static final String ADMIN = "admin@priceland.example";
     private static final String LEA = "lea.leitung@priceland.example";
+    private static final String TOM = "tom.team@priceland.example";
     private Mandant mandant;
 
     @Autowired
@@ -130,6 +131,36 @@ class BenutzerkontoServiceTest {
         // Act & Assert
         assertThatThrownBy(() -> benutzerkontoService.systemrolleAendern(ADMIN, ADMIN, Systemrolle.MITARBEITENDE))
                 .isInstanceOf(IllegalStateException.class);
+
+    }
+
+    @Test
+    void benutzerAendertPasswort() {
+        // Arrange
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, passwordEncoder.encode("alt123"), "Tom Team"));
+        entityManager.clear();
+
+        // Act
+        benutzerkontoService.passwortAendern(TOM, "alt123", "neu456");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Assert
+        Benutzerkonto tom = benutzerkontoRepository.findByEmailIgnoreCase(TOM).orElseThrow();
+        assertThat(passwordEncoder.matches("neu456", tom.getPasswortHash())).isTrue();
+        assertThat(passwordEncoder.matches("alt123", tom.getPasswortHash())).isFalse();
+    }
+
+    @Test
+    void falschesAltesPasswortWirdAbgelehnt() {
+        // Arrange
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, passwordEncoder.encode("alt123"), "Tom Team"));
+        entityManager.clear();
+
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.passwortAendern(TOM, "falsch", "neu456"))
+                .isInstanceOf(KeineBerechtigungException.class);
+
 
     }
 }
