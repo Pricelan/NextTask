@@ -56,7 +56,6 @@ class BenutzerkontoServiceTest {
     @Test
     void liefertNameRolleUndMandant() {
         // Arrange
-        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "MAX.MUSTER@PRICELAND.EXAMPLE", "hash", "Max Muster"));
         entityManager.clear();
 
@@ -107,5 +106,30 @@ class BenutzerkontoServiceTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void adminAendertSystemrolle() {
+        // Act
+        benutzerkontoService.systemrolleAendern(ADMIN, LEA, Systemrolle.MITARBEITENDE);
+        entityManager.flush();
+        entityManager.clear();
 
+        // Assert
+        Benutzerkonto lea = benutzerkontoRepository.findByEmailIgnoreCase(LEA).orElseThrow();
+        assertThat(lea.getSystemrolle()).isEqualTo(Systemrolle.MITARBEITENDE);
+    }
+
+    @Test
+    void nichtAdminDarfSystemrolleNichtAendern() {
+        // Act &  Assert
+        assertThatThrownBy(() -> benutzerkontoService.systemrolleAendern(LEA, ADMIN, Systemrolle.MITARBEITENDE))
+                .isInstanceOf(KeineBerechtigungException.class);
+    }
+
+    @Test
+    void letzterAdminDarfSichNichtDegradieren() {
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.systemrolleAendern(ADMIN, ADMIN, Systemrolle.MITARBEITENDE))
+                .isInstanceOf(IllegalStateException.class);
+
+    }
 }

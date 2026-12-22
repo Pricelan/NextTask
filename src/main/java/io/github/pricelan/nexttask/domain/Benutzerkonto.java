@@ -94,7 +94,9 @@ public class Benutzerkonto {
         return mandant;
     }
 
-
+    public void systemrolleAendern(Systemrolle systemrolle) {
+        this.systemrolle = systemrolle;
+    }
 }
 
 

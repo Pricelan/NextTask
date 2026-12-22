@@ -1,6 +1,7 @@
 package io.github.pricelan.nexttask.repository;
 
 import io.github.pricelan.nexttask.domain.Benutzerkonto;
+import io.github.pricelan.nexttask.domain.Mandant;
 import io.github.pricelan.nexttask.domain.Systemrolle;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -14,5 +15,5 @@ public interface BenutzerkontoRepository extends JpaRepository<Benutzerkonto, UU
 
     boolean existsByEmailIgnoreCase(String email);
 
-    List<Benutzerkonto> systemrolle(Systemrolle systemrolle);
+    long countByMandantAndSystemrolle(Mandant mandant, Systemrolle systemrolle);
 }

@@ -50,5 +50,26 @@ public class BenutzerkontoService {
 
     }
 
+    @Transactional
+    public void systemrolleAendern(String adminEmail, String zielEmail, Systemrolle neueRolle){
+        Benutzerkonto admin = benutzerkontoRepository.findByEmailIgnoreCase(adminEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+        if (admin.getSystemrolle() != Systemrolle.ADMIN) {
+            throw new KeineBerechtigungException("Nur der Admin darf Systemrollen ändern");
+        }
+        Benutzerkonto zielKonto = benutzerkontoRepository.findByEmailIgnoreCase(zielEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+        if (!admin.getMandant().getId().equals(zielKonto.getMandant().getId())) {
+            throw new IllegalArgumentException("Mitarbeiter gehört nicht zum Unternehmen");
+        }
+        if (zielKonto.getSystemrolle() == Systemrolle.ADMIN
+                && neueRolle != Systemrolle.ADMIN
+                && benutzerkontoRepository.countByMandantAndSystemrolle(admin.getMandant(), Systemrolle.ADMIN) <= 1) {
+            throw new IllegalStateException("Es muss ein Admin vorhanden sein");
+        }
+        zielKonto.systemrolleAendern(neueRolle);
+    }
+
+
 }
 
