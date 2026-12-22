@@ -22,6 +22,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 class ProjektServiceTest {
 
+
+    private static final String LEA = "lea.leitung@priceland.example";
+    private static final String TOM = "tom.team@priceland.example";
+    
     @Autowired
     private ProjektRepository projektRepository;
     @Autowired
@@ -43,8 +47,8 @@ class ProjektServiceTest {
     void zeigtAktivesProjektMitFortschrittUndProjektleitung() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
-        Benutzerkonto benutzer1 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "LEA.LEITUNG@PRICELAND.EXAMPLE", "hash", "Lea Leitung"));
-        Benutzerkonto benutzer2 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "TOM.TEAM@PRICELAND.EXAMPLE", "hash", "Tom Team"));
+        Benutzerkonto benutzer1 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        Benutzerkonto benutzer2 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, "hash", "TOM Team"));
 
         Projekt projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt", null, null));
         Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
@@ -61,7 +65,7 @@ class ProjektServiceTest {
         entityManager.clear();
 
         // Act
-        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte("Tom.Team@Priceland.example");
+        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte(TOM);
 
         // Assert
 
@@ -78,7 +82,7 @@ class ProjektServiceTest {
     void archiviertesProjektErscheintNicht() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
-        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "LEA.LEITUNG@PRICELAND.EXAMPLE", "hash", "Lea Leitung"));
+        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
         Projekt projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt", null, null));
         Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
         Mitgliedschaft mitgliedschaft1 = mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projekt, benutzer, leitung));
@@ -87,7 +91,7 @@ class ProjektServiceTest {
         entityManager.clear();
 
         // Act
-        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte("Lea.Leitung@priceland.example");
+        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte(LEA);
 
         // Assert
         assertThat(ergebnis).isEmpty();
@@ -98,7 +102,7 @@ class ProjektServiceTest {
     void projektOhneAufgabenHatNullProzentFortschritt() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
-        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "LEA.LEITUNG@PRICELAND.EXAMPLE", "hash", "Lea Leitung"));
+        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
         Projekt projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt", null, null));
         Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
         Mitgliedschaft mitgliedschaft1 = mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projekt, benutzer, leitung));
@@ -106,7 +110,7 @@ class ProjektServiceTest {
         entityManager.clear();
 
         // Act
-        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte("Lea.Leitung@priceland.example");
+        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte(LEA);
 
 
         // Assert
@@ -121,7 +125,7 @@ class ProjektServiceTest {
     void zeigtNurProjekteMitMitgliedschaft() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
-        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "TOM.TEAM@PRICELAND.EXAMPLE", "hash", "Tom Team"));
+        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, "hash", "TOM Team"));
         Projektrolle mitarbeiter = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Mitarbeitende"));
         Projekt projektA = projektRepository.saveAndFlush(new Projekt(mandant, "ProjektA", null, null));
         Projekt projektB = projektRepository.saveAndFlush(new Projekt(mandant, "ProjektB", null, null));
@@ -130,7 +134,7 @@ class ProjektServiceTest {
         entityManager.clear();
 
         // Act
-        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte("Tom.Team@priceland.example");
+        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte(TOM);
 
         // Assert
         assertThat(ergebnis).hasSize(1);
@@ -142,16 +146,16 @@ class ProjektServiceTest {
     void projektleitungLegtProjektAnUndWirdMitglied() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
-        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "LEA.LEITUNG@PRICELAND.EXAMPLE", "hash", "Lea Leitung"));
+        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
         Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
         entityManager.flush();
         entityManager.clear();
 
         // Act
-        projektService.projektAnlegen("LEA.LEITUNG@PRICELAND.EXAMPLE", "Projekt", "Testkunde", "Beschreibung");
+        projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
         entityManager.flush();
         entityManager.clear();
-        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte("LEA.LEITUNG@PRICELAND.EXAMPLE");
+        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte(LEA);
 
         // Assert
         assertThat(ergebnis).hasSize(1);
@@ -165,12 +169,12 @@ class ProjektServiceTest {
     void mitarbeitenderDarfKeinProjektAnlegen() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
-        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "TOM.TEAM@PRICELAND.EXAMPLE", "hash", "Tom Team"));
+        Benutzerkonto benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, "hash", "TOM Team"));
         entityManager.flush();
         entityManager.clear();
 
         // Act & Assert
-        assertThatThrownBy(() -> projektService.projektAnlegen("TOM.TEAM@PRICELAND.EXAMPLE", "Projekt", "Testkunde", "Beschreibung")).isInstanceOf(KeineBerechtigungException.class);
+        assertThatThrownBy(() -> projektService.projektAnlegen(TOM, "Projekt", "Testkunde", "Beschreibung")).isInstanceOf(KeineBerechtigungException.class);
 
     }
 
@@ -179,17 +183,38 @@ class ProjektServiceTest {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
-        Benutzerkonto benutzerA = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "LEA.LEITUNG@PRICELAND.EXAMPLE", "hash", "Lea Leitung"));
+        Benutzerkonto benutzerA = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
         Benutzerkonto benutzerB = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, "PAUL.LEITUNG@PRICELAND.EXAMPLE", "hash", "Paul Leitung"));
         entityManager.flush();
         entityManager.clear();
-        UUID projektId = projektService.projektAnlegen("Lea.Leitung@priceland.example", "Projekt", "Testkunde", "Beschreibung");
+        UUID projektId = projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
         entityManager.flush();
         entityManager.clear();
 
         // Act & Assert
         assertThatThrownBy(() -> projektService.projektArchivieren("Paul.Leitung@priceland.example", projektId))
                 .isInstanceOf(KeineBerechtigungException.class);
+
+    }
+
+    @Test
+    void archiviertesProjektErscheintNurImArchivFilter(){
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        UUID projektId = projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
+        projektService.projektArchivieren(LEA,projektId);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        List<ProjektUebersichtDto> archiv = projektService.findeMeineProjekte(LEA,true);
+        List<ProjektUebersichtDto> aktiv = projektService.findeMeineAktivenProjekte(LEA);
+
+        // Assert
+        assertThat(archiv).extracting(ProjektUebersichtDto::id).contains(projektId);
+        assertThat(aktiv).extracting(ProjektUebersichtDto::id).doesNotContain(projektId);
 
     }
 

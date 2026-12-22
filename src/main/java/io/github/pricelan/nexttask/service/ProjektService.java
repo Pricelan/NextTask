@@ -43,13 +43,18 @@ public class ProjektService {
 
     @Transactional(readOnly = true)
     public List<ProjektUebersichtDto> findeMeineAktivenProjekte(String email) {
+        return findeMeineProjekte(email, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProjektUebersichtDto> findeMeineProjekte(String email, boolean archiviert) {
         Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
 
         List<ProjektUebersichtDto> ergebnis = new ArrayList<>();
 
         for (Mitgliedschaft mitgliedschaft : mitgliedschaftRepository.findByBenutzerkonto(konto)) {
             Projekt projekt = mitgliedschaft.getProjekt();
-            if (projekt.isArchiviert()) {
+            if (projekt.isArchiviert() != archiviert) {
                 continue;
             }
 

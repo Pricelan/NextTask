@@ -39,8 +39,8 @@ class MitgliedschaftServiceTest {
     @Autowired
     private EntityManager entityManager;
 
-    private static final String LEA = "Lea.leitung@priceland.example";
-    private static final String TOM = "Tom.team@priceland.example";
+    private static final String LEA = "lea.leitung@priceland.example";
+    private static final String TOM = "tom.team@priceland.example";
     private UUID projektId;
 
     @BeforeEach
