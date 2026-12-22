@@ -16,4 +16,6 @@ public interface BenutzerkontoRepository extends JpaRepository<Benutzerkonto, UU
     boolean existsByEmailIgnoreCase(String email);
 
     long countByMandantAndSystemrolle(Mandant mandant, Systemrolle systemrolle);
+
+    List<Benutzerkonto> findByMandantOrderByBenutzernameAsc (Mandant mandant);
 }

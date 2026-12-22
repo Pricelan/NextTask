@@ -7,6 +7,8 @@ import io.github.pricelan.nexttask.domain.Systemrolle;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.service.dto.BenutzerInfoDto;
+import io.github.pricelan.nexttask.service.dto.BenutzerUebersichtDto;
+import io.github.pricelan.nexttask.service.dto.ProjektUebersichtDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -161,6 +164,31 @@ class BenutzerkontoServiceTest {
         assertThatThrownBy(() -> benutzerkontoService.passwortAendern(TOM, "falsch", "neu456"))
                 .isInstanceOf(KeineBerechtigungException.class);
 
+
+    }
+
+    @Test
+    void adminSiehtNurKontenSeinesMandanten() {
+        // Arrange
+        Mandant fremderMandant = mandantRepository.saveAndFlush(new Mandant("Testmandant2"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(fremderMandant, Systemrolle.MITARBEITENDE, "fremd@priceland.example", passwordEncoder.encode("alt123"), "Fremd Team"));
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        List<BenutzerUebersichtDto> ergebnis = benutzerkontoService.findeBenutzerImMandanten(ADMIN);
+
+        // Assert
+        assertThat(ergebnis).extracting(BenutzerUebersichtDto::email).contains(ADMIN, LEA);
+        assertThat(ergebnis).extracting(BenutzerUebersichtDto::email).doesNotContain("fremd@priceland.example");
+
+    }
+
+    @Test
+    void nichtAdminDarfBenutzerlisteNichtSehen (){
+        // Act & Assert
+        assertThatThrownBy(()->benutzerkontoService.findeBenutzerImMandanten(LEA))
+                .isInstanceOf(KeineBerechtigungException.class);
 
     }
 }

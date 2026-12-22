@@ -4,11 +4,15 @@ package io.github.pricelan.nexttask.service;
 import io.github.pricelan.nexttask.domain.Benutzerkonto;
 import io.github.pricelan.nexttask.domain.Systemrolle;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
+import io.github.pricelan.nexttask.security.BenutzerkontoDetailsService;
 import io.github.pricelan.nexttask.service.dto.BenutzerInfoDto;
+import io.github.pricelan.nexttask.service.dto.BenutzerUebersichtDto;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -16,10 +20,12 @@ public class BenutzerkontoService {
 
     private final BenutzerkontoRepository benutzerkontoRepository;
     private final PasswordEncoder passwordEncoder;
+    private final BenutzerkontoDetailsService benutzerkontoDetailsService;
 
-    public BenutzerkontoService(BenutzerkontoRepository benutzerkontoRepository, PasswordEncoder passwordEncoder) {
+    public BenutzerkontoService(BenutzerkontoRepository benutzerkontoRepository, PasswordEncoder passwordEncoder, BenutzerkontoDetailsService benutzerkontoDetailsService) {
         this.benutzerkontoRepository = benutzerkontoRepository;
         this.passwordEncoder = passwordEncoder;
+        this.benutzerkontoDetailsService = benutzerkontoDetailsService;
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +84,21 @@ public class BenutzerkontoService {
             throw new KeineBerechtigungException("Passwort nicht korrekt");
         }
         konto.passwortHashAendern(passwordEncoder.encode(neuesPasswort));
+    }
+
+    @Transactional(readOnly = true)
+    public List<BenutzerUebersichtDto> findeBenutzerImMandanten(String adminEmail) {
+        Benutzerkonto admin = benutzerkontoRepository.findByEmailIgnoreCase(adminEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+        if (admin.getSystemrolle() != Systemrolle.ADMIN) {
+            throw new KeineBerechtigungException("Nur der Admin darf Benutzer im Mandanten finden");
+        }
+        List<BenutzerUebersichtDto> ergebnis = new ArrayList<>();
+
+        for (Benutzerkonto benutzerkonto : benutzerkontoRepository.findByMandantOrderByBenutzernameAsc(admin.getMandant())) {
+            ergebnis.add(new BenutzerUebersichtDto(benutzerkonto.getId(), benutzerkonto.getBenutzername(), benutzerkonto.getEmail(), benutzerkonto.getSystemrolle().name()));
+        }
+        return ergebnis;
     }
 
 
