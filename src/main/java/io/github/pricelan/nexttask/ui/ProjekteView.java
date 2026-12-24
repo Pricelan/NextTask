@@ -1,6 +1,8 @@
 package io.github.pricelan.nexttask.ui;
 
 
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -22,10 +24,12 @@ public class ProjekteView extends VerticalLayout {
     private final Grid<ProjektUebersichtDto> grid = new Grid<>(ProjektUebersichtDto.class, false);
     private final RadioButtonGroup<String> filter = new RadioButtonGroup<>();
 
+
     public ProjekteView(AuthenticationContext authenticationContext, ProjektService projektService) {
         this.projektService = projektService;
         this.email = authenticationContext.getPrincipalName().orElse("");
 
+        boolean istProjektleitung = authenticationContext.hasRole("PROJEKTLEITUNG");
         filter.setItems("Aktiv", "Archiviert");
         filter.setValue("Aktiv");
         filter.addValueChangeListener(e -> ladeProjekt());
@@ -34,8 +38,15 @@ public class ProjekteView extends VerticalLayout {
         grid.addColumn(ProjektUebersichtDto::projektleitung).setHeader("Projektleitung");
         grid.addColumn(dto -> dto.fortschritt() + " %").setHeader("Fortschritt");
         grid.addColumn(ProjektUebersichtDto::offeneAufgaben).setHeader("Offene Aufgaben");
+        Grid.Column<ProjektUebersichtDto> aktion = grid.addComponentColumn(dto ->
+                        new Button("Bearbeiten", e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, dto.id().toString())))
+                .setHeader("Aktion");
+        aktion.setVisible(istProjektleitung);
 
-        add(new H2("Projekte"), filter, grid);
+        Button neu = new Button("Projekt anlegen", e -> UI.getCurrent().navigate(ProjektAnlegenView.class));
+        neu.setVisible(istProjektleitung);
+
+        add(new H2("Projekte"), neu, filter, grid);
         ladeProjekt();
 
     }
@@ -44,5 +55,6 @@ public class ProjekteView extends VerticalLayout {
         boolean archiviert = "Archiviert".equals(filter.getValue());
         grid.setItems(projektService.findeMeineProjekte(email, archiviert));
     }
+
 
 }
