@@ -127,5 +127,17 @@ public class ProjektService {
         projekt.reaktivieren();
     }
 
+    @Transactional
+    public void projektBearbeiten(String email, UUID projektId, String name, String kunde, String beschreibung) {
+        Projekt projekt = ladeProjektAlsLeitung(email, projektId, "bearbeiten");
+        if (projekt.isArchiviert()) {
+            throw new IllegalStateException("Archivierte Projekte dürfen nicht bearbeitet werden");
+        }
+        projekt.bearbeiten(name, kunde, beschreibung);
+    }
+
 
 }
+
+
+

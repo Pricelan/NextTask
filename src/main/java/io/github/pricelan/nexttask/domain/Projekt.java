@@ -38,8 +38,6 @@ public class Projekt {
     private Instant archiviertAm;
 
 
-
-
     protected Projekt() {
     }
 
@@ -87,15 +85,21 @@ public class Projekt {
         return archiviertAm;
     }
 
-    public void archivieren(){
+    public void archivieren() {
         this.archiviertAm = Instant.now();
     }
 
-    public boolean isArchiviert(){
+    public boolean isArchiviert() {
         return archiviertAm != null;
     }
 
-    public void reaktivieren(){
+    public void reaktivieren() {
         this.archiviertAm = null;
+    }
+
+    public void bearbeiten(String name, String kunde, String beschreibung) {
+        this.name = name;
+        this.kunde = kunde;
+        this.beschreibung = beschreibung;
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,7 +26,7 @@ class ProjektServiceTest {
 
     private static final String LEA = "lea.leitung@priceland.example";
     private static final String TOM = "tom.team@priceland.example";
-    
+
     @Autowired
     private ProjektRepository projektRepository;
     @Autowired
@@ -198,23 +199,64 @@ class ProjektServiceTest {
     }
 
     @Test
-    void archiviertesProjektErscheintNurImArchivFilter(){
+    void archiviertesProjektErscheintNurImArchivFilter() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
         benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
         UUID projektId = projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
-        projektService.projektArchivieren(LEA,projektId);
+        projektService.projektArchivieren(LEA, projektId);
         entityManager.flush();
         entityManager.clear();
 
         // Act
-        List<ProjektUebersichtDto> archiv = projektService.findeMeineProjekte(LEA,true);
+        List<ProjektUebersichtDto> archiv = projektService.findeMeineProjekte(LEA, true);
         List<ProjektUebersichtDto> aktiv = projektService.findeMeineAktivenProjekte(LEA);
 
         // Assert
         assertThat(archiv).extracting(ProjektUebersichtDto::id).contains(projektId);
         assertThat(aktiv).extracting(ProjektUebersichtDto::id).doesNotContain(projektId);
+
+    }
+
+    @Test
+    void leitungBearbeitetProjekt() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        UUID projektId = projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        projektService.projektBearbeiten(LEA, projektId, "ÄnderungProjektname", "ÄnderungTestkunde", "ÄnderungBeschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Assert
+        Projekt projekt = projektRepository.findById(projektId).orElseThrow();
+        assertThat(projekt.getName()).isEqualTo("ÄnderungProjektname");
+        assertThat(projekt.getBeschreibung()).isEqualTo("ÄnderungBeschreibung");
+        assertThat(projekt.getKunde()).isEqualTo("ÄnderungTestkunde");
+
+    }
+
+    @Test
+    void archiviertesProjektKannNichtBearbeitetWerden() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        UUID projektId = projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
+        projektService.projektArchivieren(LEA, projektId);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act & Assert
+        assertThatThrownBy(() -> projektService.projektBearbeiten(LEA, projektId, "ÄnderungProjekt", "ÄnderungKunde", "ÄnderungBeschreibung"))
+                .isInstanceOf(IllegalStateException.class);
+
 
     }
 
