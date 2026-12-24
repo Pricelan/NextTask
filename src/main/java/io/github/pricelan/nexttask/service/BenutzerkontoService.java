@@ -7,6 +7,7 @@ import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.security.BenutzerkontoDetailsService;
 import io.github.pricelan.nexttask.service.dto.BenutzerInfoDto;
 import io.github.pricelan.nexttask.service.dto.BenutzerUebersichtDto;
+import io.github.pricelan.nexttask.service.dto.SystemrolleDto;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,7 +41,8 @@ public class BenutzerkontoService {
     }
 
     @Transactional
-    public UUID kontoAnlegen(String adminEmail, String email, String benutzername, String passwort, Systemrolle systemrolle) {
+    public UUID kontoAnlegen(String adminEmail, String email, String benutzername, String passwort, SystemrolleDto systemrolle) {
+        Systemrolle rolle = Systemrolle.valueOf(systemrolle.name());
         Benutzerkonto admin = benutzerkontoRepository.findByEmailIgnoreCase(adminEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
         if (admin.getSystemrolle() != Systemrolle.ADMIN) {
@@ -51,13 +53,14 @@ public class BenutzerkontoService {
         }
 
         String passwortHash = passwordEncoder.encode(passwort);
-        Benutzerkonto benutzer = benutzerkontoRepository.save(new Benutzerkonto(admin.getMandant(), systemrolle, email, passwortHash, benutzername));
+        Benutzerkonto benutzer = benutzerkontoRepository.save(new Benutzerkonto(admin.getMandant(), rolle, email, passwortHash, benutzername));
         return benutzer.getId();
 
     }
 
     @Transactional
-    public void systemrolleAendern(String adminEmail, String zielEmail, Systemrolle neueRolle) {
+    public void systemrolleAendern(String adminEmail, String zielEmail, SystemrolleDto neueRolle) {
+        Systemrolle rolle = Systemrolle.valueOf(neueRolle.name());
         Benutzerkonto admin = benutzerkontoRepository.findByEmailIgnoreCase(adminEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
         if (admin.getSystemrolle() != Systemrolle.ADMIN) {
@@ -69,11 +72,11 @@ public class BenutzerkontoService {
             throw new IllegalArgumentException("Mitarbeiter gehört nicht zum Unternehmen");
         }
         if (zielKonto.getSystemrolle() == Systemrolle.ADMIN
-                && neueRolle != Systemrolle.ADMIN
+                && rolle != Systemrolle.ADMIN
                 && benutzerkontoRepository.countByMandantAndSystemrolle(admin.getMandant(), Systemrolle.ADMIN) <= 1) {
             throw new IllegalStateException("Es muss ein Admin vorhanden sein");
         }
-        zielKonto.systemrolleAendern(neueRolle);
+        zielKonto.systemrolleAendern(rolle);
     }
 
     @Transactional

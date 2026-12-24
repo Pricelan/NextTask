@@ -9,6 +9,7 @@ import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.service.dto.BenutzerInfoDto;
 import io.github.pricelan.nexttask.service.dto.BenutzerUebersichtDto;
 import io.github.pricelan.nexttask.service.dto.ProjektUebersichtDto;
+import io.github.pricelan.nexttask.service.dto.SystemrolleDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -83,7 +84,7 @@ class BenutzerkontoServiceTest {
     @Test
     void adminLegtKontoAn() {
         // Act
-        UUID id = benutzerkontoService.kontoAnlegen(ADMIN, "tom.team@priceland.example", "Tom Team", "geheim123", Systemrolle.MITARBEITENDE);
+        UUID id = benutzerkontoService.kontoAnlegen(ADMIN, "tom.team@priceland.example", "Tom Team", "geheim123", SystemrolleDto.MITARBEITENDE);
         entityManager.flush();
         entityManager.clear();
 
@@ -99,21 +100,21 @@ class BenutzerkontoServiceTest {
     @Test
     void nichtAdminDarfKeinKontoAnlegen() {
         // Act & Assert
-        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(LEA, "tom.team@priceland.example", "Tom Team", "geheim123", Systemrolle.MITARBEITENDE))
+        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(LEA, "tom.team@priceland.example", "Tom Team", "geheim123", SystemrolleDto.MITARBEITENDE))
                 .isInstanceOf(KeineBerechtigungException.class);
     }
 
     @Test
     void doppelteEmailWirdAbgelehnt() {
         // Act & Assert
-        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(ADMIN, LEA.toUpperCase(), "Lea Leitung", "geheim123", Systemrolle.PROJEKTLEITUNG))
+        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(ADMIN, LEA.toUpperCase(), "Lea Leitung", "geheim123", SystemrolleDto.PROJEKTLEITUNG))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void adminAendertSystemrolle() {
         // Act
-        benutzerkontoService.systemrolleAendern(ADMIN, LEA, Systemrolle.MITARBEITENDE);
+        benutzerkontoService.systemrolleAendern(ADMIN, LEA, SystemrolleDto.MITARBEITENDE);
         entityManager.flush();
         entityManager.clear();
 
@@ -125,14 +126,14 @@ class BenutzerkontoServiceTest {
     @Test
     void nichtAdminDarfSystemrolleNichtAendern() {
         // Act &  Assert
-        assertThatThrownBy(() -> benutzerkontoService.systemrolleAendern(LEA, ADMIN, Systemrolle.MITARBEITENDE))
+        assertThatThrownBy(() -> benutzerkontoService.systemrolleAendern(LEA, ADMIN, SystemrolleDto.MITARBEITENDE))
                 .isInstanceOf(KeineBerechtigungException.class);
     }
 
     @Test
     void letzterAdminDarfSichNichtDegradieren() {
         // Act & Assert
-        assertThatThrownBy(() -> benutzerkontoService.systemrolleAendern(ADMIN, ADMIN, Systemrolle.MITARBEITENDE))
+        assertThatThrownBy(() -> benutzerkontoService.systemrolleAendern(ADMIN, ADMIN, SystemrolleDto.MITARBEITENDE))
                 .isInstanceOf(IllegalStateException.class);
 
     }
