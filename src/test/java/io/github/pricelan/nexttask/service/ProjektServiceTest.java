@@ -3,6 +3,7 @@ package io.github.pricelan.nexttask.service;
 import io.github.pricelan.nexttask.TestcontainersConfiguration;
 import io.github.pricelan.nexttask.domain.*;
 import io.github.pricelan.nexttask.repository.*;
+import io.github.pricelan.nexttask.service.dto.ProjektDetailDto;
 import io.github.pricelan.nexttask.service.dto.ProjektUebersichtDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -256,6 +257,46 @@ class ProjektServiceTest {
         // Act & Assert
         assertThatThrownBy(() -> projektService.projektBearbeiten(LEA, projektId, "ÄnderungProjekt", "ÄnderungKunde", "ÄnderungBeschreibung"))
                 .isInstanceOf(IllegalStateException.class);
+
+
+    }
+
+    @Test
+    void mitgliedSiehtProjektdetails() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        UUID projektId = projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        ProjektDetailDto dto = projektService.findeProjekt(LEA, projektId);
+
+        // Assert
+        assertThat(dto.name()).isEqualTo("Projekt");
+        assertThat(dto.kunde()).isEqualTo("Testkunde");
+        assertThat(dto.beschreibung()).isEqualTo("Beschreibung");
+        assertThat(dto.archiviert()).isFalse();
+        assertThat(dto.istLeitung()).isTrue();
+        assertThat(dto.projektleitung()).isEqualTo("Lea Leitung");
+    }
+
+    @Test
+    void nichtMitgliedSiehtProjektNicht() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, "hash", "Tom Team"));
+        UUID projektId = projektService.projektAnlegen(LEA, "Projekt", "Testkunde", "Beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act + Assert
+        assertThatThrownBy(() -> projektService.findeProjekt(TOM, projektId))
+                .isInstanceOf(KeineBerechtigungException.class);
 
 
     }

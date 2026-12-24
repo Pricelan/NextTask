@@ -2,6 +2,7 @@ package io.github.pricelan.nexttask.service;
 
 import io.github.pricelan.nexttask.domain.*;
 import io.github.pricelan.nexttask.repository.*;
+import io.github.pricelan.nexttask.service.dto.ProjektDetailDto;
 import io.github.pricelan.nexttask.service.dto.ProjektUebersichtDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -134,6 +135,17 @@ public class ProjektService {
             throw new IllegalStateException("Archivierte Projekte dürfen nicht bearbeitet werden");
         }
         projekt.bearbeiten(name, kunde, beschreibung);
+    }
+
+    @Transactional(readOnly = true)
+    public ProjektDetailDto findeProjekt(String email, UUID projektId) {
+        Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
+        Projekt projekt = projektRepository.findById(projektId)
+                .orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
+        if (!mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, konto)) {
+            throw new KeineBerechtigungException("Benutzer ist nicht Mitglied des Projektes");
+        }
+        return new ProjektDetailDto(projekt.getId(), projekt.getName(), projekt.getKunde(), projekt.getBeschreibung(), projekt.isArchiviert(), ermittleProjektleitung(projekt), istProjektleitung(projekt, konto));
     }
 
 
