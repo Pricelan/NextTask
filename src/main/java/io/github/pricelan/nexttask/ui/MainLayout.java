@@ -36,17 +36,27 @@ public class MainLayout extends AppLayout {
         String email = authenticationContext.getPrincipalName().orElse("");
         BenutzerInfoDto info = benutzerkontoService.findeBenutzerInfo(email);
         Span mandant = new Span(info.mandant());
-        Span benutzer = new Span(info.benutzername() + " (" + info.rolle() + ")");
+        Span name = new Span(info.benutzername());
+        Span systemrolle = new Span(rolleAnzeigename(info.rolle()));
         Button abmelden = new Button("Abmelden", e -> authenticationContext.logout());
         Avatar avatar = new Avatar(info.benutzername());
         Span logo = new Span("NT");
         HorizontalLayout links = new HorizontalLayout(logo, title, mandant);
-        HorizontalLayout rechts = new HorizontalLayout(avatar, benutzer, abmelden);
+        HorizontalLayout rechts = new HorizontalLayout(avatar, name, systemrolle, abmelden);
         HorizontalLayout layout = new HorizontalLayout(links, rechts);
         layout.setWidthFull();
         layout.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
         return layout;
+    }
+
+    private String rolleAnzeigename(String rolle) {
+        return switch (rolle) {
+            case "ADMIN" -> "Admin";
+            case "PROJEKTLEITUNG" -> "Projektleitung";
+            case "MITARBEITENDE" -> "Mitarbeitende";
+            default -> rolle;
+        };
     }
 
     private Component erstelleSeitenleiste() {
