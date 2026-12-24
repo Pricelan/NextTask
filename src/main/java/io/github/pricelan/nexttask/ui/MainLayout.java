@@ -2,6 +2,7 @@ package io.github.pricelan.nexttask.ui;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.applayout.AppLayout;
+import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Span;
@@ -35,11 +36,15 @@ public class MainLayout extends AppLayout {
         String email = authenticationContext.getPrincipalName().orElse("");
         BenutzerInfoDto info = benutzerkontoService.findeBenutzerInfo(email);
         Span mandant = new Span(info.mandant());
-        Span benutzer = new Span(info.benutzername() + " (" + info.rolle() +")");
+        Span benutzer = new Span(info.benutzername() + " (" + info.rolle() + ")");
         Button abmelden = new Button("Abmelden", e -> authenticationContext.logout());
-
-        HorizontalLayout layout = new HorizontalLayout(title, benutzer, abmelden, mandant);
+        Avatar avatar = new Avatar(info.benutzername());
+        Span logo = new Span("NT");
+        HorizontalLayout links = new HorizontalLayout(logo, title, mandant);
+        HorizontalLayout rechts = new HorizontalLayout(avatar, benutzer, abmelden);
+        HorizontalLayout layout = new HorizontalLayout(links, rechts);
         layout.setWidthFull();
+        layout.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
         return layout;
     }
