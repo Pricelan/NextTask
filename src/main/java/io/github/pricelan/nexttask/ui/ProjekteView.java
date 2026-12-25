@@ -5,6 +5,8 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.router.PageTitle;
@@ -38,9 +40,24 @@ public class ProjekteView extends VerticalLayout {
         grid.addColumn(ProjektUebersichtDto::projektleitung).setHeader("Projektleitung");
         grid.addColumn(dto -> dto.fortschritt() + " %").setHeader("Fortschritt");
         grid.addColumn(ProjektUebersichtDto::offeneAufgaben).setHeader("Offene Aufgaben");
-        Grid.Column<ProjektUebersichtDto> aktion = grid.addComponentColumn(dto ->
-                        new Button("Bearbeiten", e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, dto.id().toString())))
-                .setHeader("Aktion");
+        Grid.Column<ProjektUebersichtDto> aktion = grid.addComponentColumn(dto -> {
+            Button bearbeiten = new Button("Bearbeiten", e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, dto.id().toString()));
+            bearbeiten.setVisible(!dto.archiviert());
+            Button umschalten = new Button(dto.archiviert() ? "Reaktivieren" : "Archivieren", e -> {
+                try {
+                    if (dto.archiviert()) {
+                        projektService.projektReaktivieren(email, dto.id());
+                    } else {
+                        projektService.projektArchivieren(email, dto.id());
+                    }
+                    Notification.show(dto.archiviert() ? "Projekt reaktiviert" : "Projekt archiviert",3000,Notification.Position.TOP_CENTER);
+                    ladeProjekt();
+                } catch (RuntimeException ex) {
+                    Notification.show(ex.getMessage());
+                }
+            });
+            return new HorizontalLayout(bearbeiten, umschalten);
+        }).setHeader("Aktion");
         aktion.setVisible(istProjektleitung);
         grid.addItemClickListener(e -> UI.getCurrent().navigate(ProjektDetailView.class, e.getItem().id().toString()));
         Button neu = new Button("Projekt anlegen", e -> UI.getCurrent().navigate(ProjektAnlegenView.class));
