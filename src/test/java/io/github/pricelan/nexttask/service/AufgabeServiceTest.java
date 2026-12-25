@@ -12,6 +12,7 @@ import io.github.pricelan.nexttask.repository.ProjektRepository;
 import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
 import io.github.pricelan.nexttask.service.dto.AufgabeDto;
 import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
+import io.github.pricelan.nexttask.service.dto.MeineAufgabenDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -162,4 +163,47 @@ class AufgabeServiceTest {
         assertThat(dto.status()).isEqualTo(AufgabenStatusDto.ERLEDIGT);
 
     }
+
+    @Test
+    void mitgliedSiehtAufgabenAusSeinemProjekt() {
+        // Arrange
+        aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        List<MeineAufgabenDto> ergebnis = aufgabeService.findeMeineAufgaben(LEA);
+
+        // Assert
+        assertThat(ergebnis).hasSize(1);
+        assertThat(ergebnis.get(0).projektName()).isEqualTo("projekt");
+    }
+
+    @Test
+    void nichtmitgliedSiehtKeineFremdenAufgaben() {
+        //Arrange
+        aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act + Assert
+        assertThat(aufgabeService.findeMeineAufgaben(TOM)).isEmpty();
+
+    }
+
+    @Test
+    void aufgabenArchivierterProjekteWerdenAusgeblendet() {
+        // Arrange
+        aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        projektService.projektArchivieren(LEA, projektId);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act + Assert
+        assertThat(aufgabeService.findeMeineAufgaben(LEA)).isEmpty();
+
+
+    }
+
+
 }

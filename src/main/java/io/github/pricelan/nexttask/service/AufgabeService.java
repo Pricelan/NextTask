@@ -1,15 +1,13 @@
 package io.github.pricelan.nexttask.service;
 
-import io.github.pricelan.nexttask.domain.Aufgabe;
-import io.github.pricelan.nexttask.domain.AufgabenStatus;
-import io.github.pricelan.nexttask.domain.Benutzerkonto;
-import io.github.pricelan.nexttask.domain.Projekt;
+import io.github.pricelan.nexttask.domain.*;
 import io.github.pricelan.nexttask.repository.AufgabeRepository;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
 import io.github.pricelan.nexttask.repository.ProjektRepository;
 import io.github.pricelan.nexttask.service.dto.AufgabeDto;
 import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
+import io.github.pricelan.nexttask.service.dto.MeineAufgabenDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +41,22 @@ public class AufgabeService {
         if (projekt.isArchiviert()) {
             throw new IllegalStateException("Archivierte Projekte können nicht geändert werden");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<MeineAufgabenDto> findeMeineAufgaben(String email) {
+        Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
+        List<MeineAufgabenDto> ergebnis = new ArrayList<>();
+        for (Mitgliedschaft m : mitgliedschaftRepository.findByBenutzerkonto(konto)) {
+            Projekt projekt = m.getProjekt();
+            if (projekt.isArchiviert()) {
+                continue;
+            }
+            for (Aufgabe a : aufgabeRepository.findByProjekt(projekt)) {
+                ergebnis.add(new MeineAufgabenDto(a.getId(), a.getName(), a.getBeschreibung(), AufgabenStatusDto.valueOf(a.getAufgabenStatus().name()), projekt.getId(), projekt.getName()));
+            }
+        }
+        return ergebnis;
     }
 
     @Transactional(readOnly = true)

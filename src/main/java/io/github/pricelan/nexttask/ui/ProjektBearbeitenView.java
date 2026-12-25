@@ -61,11 +61,19 @@ public class ProjektBearbeitenView extends VerticalLayout implements HasUrlParam
 
     @Override
     public void setParameter(BeforeEvent event, String parameter) {
-        projektId = UUID.fromString(parameter);
-        ProjektDetailDto projekt = projektService.findeProjekt(email, projektId);
-        nameFeld.setValue(projekt.name());
-        kundeFeld.setValue(Objects.requireNonNullElse(projekt.kunde(), ""));
-        beschreibungFeld.setValue(Objects.requireNonNullElse(projekt.beschreibung(), ""));
+        try {
+            projektId = UUID.fromString(parameter);
+            ProjektDetailDto projekt = projektService.findeProjekt(email, projektId);
+            if (!projekt.istLeitung() || projekt.archiviert()) {
+                throw new IllegalStateException("Bearbeiten nicht erlaubt");
+            }
+            nameFeld.setValue(projekt.name());
+            kundeFeld.setValue(Objects.requireNonNullElse(projekt.kunde(), ""));
+            beschreibungFeld.setValue(Objects.requireNonNullElse(projekt.beschreibung(), ""));
+        } catch (RuntimeException ex) {
+            Notification.show("Projekt nicht verfügbar", 5000, Notification.Position.TOP_CENTER);
+            event.forwardTo(StartseiteView.class);
+        }
     }
 
 }

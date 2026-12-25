@@ -38,6 +38,9 @@ public class BenutzerverwaltungView extends VerticalLayout {
         grid.addColumn(BenutzerUebersichtDto::email).setHeader("E-Mail");
         grid.addColumn(BenutzerUebersichtDto::systemrolle).setHeader("Systemrolle");
 
+        grid.addComponentColumn(dto -> new Button("Rolle ändern", e -> oeffneRollenDialog(dto)))
+                .setHeader("Aktion");
+
         Button neu = new Button("Konto anlegen", e -> oeffneDialog());
 
         add(new H2("Benutzerverwaltung"), neu, grid);
@@ -81,6 +84,30 @@ public class BenutzerverwaltungView extends VerticalLayout {
                 add(abbrechen, speichern);
         dialog.open();
 
+    }
+
+    private void oeffneRollenDialog(BenutzerUebersichtDto benutzer) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Rolle ändern: " + benutzer.benutzername());
+
+        Select<SystemrolleDto> rolleFeld = new Select<>();
+        rolleFeld.setLabel("Systemrolle");
+        rolleFeld.setItems(SystemrolleDto.values());
+        rolleFeld.setValue(SystemrolleDto.valueOf(benutzer.systemrolle()));
+        dialog.add(rolleFeld);
+
+        Button speichern = new Button("Speichern", e -> {
+            try {
+                benutzerkontoService.systemrolleAendern(email, benutzer.email(), rolleFeld.getValue());
+                Notification.show("Rolle geändert", 3000, Notification.Position.TOP_CENTER);
+                dialog.close();
+                ladeBenutzer();
+            } catch (RuntimeException ex) {
+                Notification.show(ex.getMessage(), 5000, Notification.Position.TOP_CENTER);
+            }
+        });
+        dialog.getFooter().add(new Button("Abbrechen", e -> dialog.close()), speichern);
+        dialog.open();
 
     }
 

@@ -124,10 +124,15 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
 
     @Override
     public void setParameter(BeforeEvent event, String parameter) {
-        projektId = UUID.fromString(parameter);
-        ladeProjekt();
-        ladeAufgaben();
-        ladeMitglieder();
+        try {
+            projektId = UUID.fromString(parameter);
+            ladeProjekt();
+            ladeMitglieder();
+            ladeAufgaben();
+        } catch (RuntimeException ex) {
+            Notification.show("Projekt nicht verfügbar", 5000, Notification.Position.TOP_CENTER);
+            event.forwardTo(StartseiteView.class);
+        }
     }
 
     private void oeffneAufgabeDialog(AufgabeDto aufgabe) {
