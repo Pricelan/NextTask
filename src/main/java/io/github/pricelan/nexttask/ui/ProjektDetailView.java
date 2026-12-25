@@ -13,9 +13,11 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.PageTitle;
@@ -40,6 +42,8 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
     private final AufgabeService aufgabeService;
     private final Grid<AufgabeDto> aufgaben = new Grid<>(AufgabeDto.class, false);
     private final String email;
+    private final Span fortschrittText = new Span();
+    private final ProgressBar fortschrittBalken = new ProgressBar();
     private UUID projektId;
 
     private final H2 titel = new H2();
@@ -57,8 +61,11 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         HorizontalLayout kopfzeile = new HorizontalLayout(titel, status, bearbeiten);
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
         add(kopfzeile);
+        add(new H3("Fortschritt"), fortschrittText, fortschrittBalken);
         aufgaben.addColumn(AufgabeDto::name).setHeader("Aufgabe");
         aufgaben.addColumn(dto -> statusAnzeigename(dto.status())).setHeader("Status");
+        aufgaben.setItemDetailsRenderer(new ComponentRenderer<>(dto ->
+                new Span(Objects.requireNonNullElse(dto.beschreibung(), "Keine Beschreibung"))));
         aktionSpalte = aufgaben.addComponentColumn(dto -> new Button("Bearbeiten", e -> oeffneAufgabeDialog(dto))).setHeader("Aktion");
         neueAufgabe.addClickListener(e -> oeffneAufgabeDialog(null));
         HorizontalLayout aufgabenKopf = new HorizontalLayout(new H3("Aufgaben"), neueAufgabe);
@@ -79,16 +86,27 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         aufgaben.setItems(aufgabeService.findeAufgabenImProjekt(email, projektId));
     }
 
-
-    @Override
-    public void setParameter(BeforeEvent event, String parameter) {
-        projektId = UUID.fromString(parameter);
+    private void ladeProjekt() {
         ProjektDetailDto projekt = projektService.findeProjekt(email, projektId);
         titel.setText(projekt.name());
         status.setText(projekt.archiviert() ? "archiviert" : "aktiv");
         bearbeiten.setVisible(projekt.istLeitung() && !projekt.archiviert());
-        ladeAufgaben();
+        neueAufgabe.setVisible(!projekt.archiviert());
+        aktionSpalte.setVisible(!projekt.archiviert());
 
+        long erledigt = projekt.erledigteAufgaben();
+        long gesamt = projekt.aufgabenGesamt();
+        double anteil = (gesamt == 0) ? 0 : (double) erledigt / gesamt;
+        fortschrittText.setText(erledigt + " von " + gesamt + " Aufgaben erledigt " + Math.round(anteil * 100) + " %");
+        fortschrittBalken.setValue(anteil);
+    }
+
+
+    @Override
+    public void setParameter(BeforeEvent event, String parameter) {
+        projektId = UUID.fromString(parameter);
+        ladeProjekt();
+        ladeAufgaben();
     }
 
     private void oeffneAufgabeDialog(AufgabeDto aufgabe) {
@@ -124,6 +142,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
                 Notification.show("Aufgabe gespeichert");
                 dialog.close();
                 ladeAufgaben();
+                ladeProjekt();
             } catch (RuntimeException ex) {
                 Notification.show(ex.getMessage());
             }
