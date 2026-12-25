@@ -2,12 +2,16 @@ package io.github.pricelan.nexttask.service;
 
 
 import io.github.pricelan.nexttask.TestcontainersConfiguration;
-import io.github.pricelan.nexttask.domain.*;
+import io.github.pricelan.nexttask.domain.Benutzerkonto;
+import io.github.pricelan.nexttask.domain.Mandant;
+import io.github.pricelan.nexttask.domain.Projektrolle;
+import io.github.pricelan.nexttask.domain.Systemrolle;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.repository.ProjektRepository;
 import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
 import io.github.pricelan.nexttask.service.dto.AufgabeDto;
+import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
-import static com.vaadin.copilot.shaded.io.netty.channel.group.ChannelMatchers.isInstanceOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -73,7 +76,7 @@ class AufgabeServiceTest {
         assertThat(ergebnis).hasSize(1);
         AufgabeDto dto = ergebnis.get(0);
         assertThat(dto.name()).isEqualTo("Aufgabe");
-        assertThat(dto.status()).isEqualTo(AufgabenStatus.OFFEN);
+        assertThat(dto.status()).isEqualTo(AufgabenStatusDto.OFFEN);
 
     }
 
@@ -85,7 +88,7 @@ class AufgabeServiceTest {
         entityManager.clear();
 
         // Act
-        aufgabeService.statusAendern(LEA, aufgabeId, AufgabenStatus.ERLEDIGT);
+        aufgabeService.statusAendern(LEA, aufgabeId, AufgabenStatusDto.ERLEDIGT);
         entityManager.flush();
         entityManager.clear();
 
@@ -93,7 +96,7 @@ class AufgabeServiceTest {
         List<AufgabeDto> ergebnis = aufgabeService.findeAufgabenImProjekt(LEA, projektId);
         assertThat(ergebnis).hasSize(1);
         AufgabeDto dto = ergebnis.get(0);
-        assertThat(dto.status()).isEqualTo(AufgabenStatus.ERLEDIGT);
+        assertThat(dto.status()).isEqualTo(AufgabenStatusDto.ERLEDIGT);
     }
 
     @Test

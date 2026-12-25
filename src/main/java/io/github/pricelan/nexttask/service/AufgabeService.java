@@ -9,6 +9,7 @@ import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
 import io.github.pricelan.nexttask.repository.ProjektRepository;
 import io.github.pricelan.nexttask.service.dto.AufgabeDto;
+import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,7 +53,7 @@ public class AufgabeService {
 
         List<AufgabeDto> ergebnis = new ArrayList<>();
         for (Aufgabe aufgabe : aufgabeRepository.findByProjekt(projekt)) {
-            ergebnis.add(new AufgabeDto(aufgabe.getId(), aufgabe.getName(), aufgabe.getBeschreibung(), aufgabe.getAufgabenStatus()));
+            ergebnis.add(new AufgabeDto(aufgabe.getId(), aufgabe.getName(), aufgabe.getBeschreibung(), AufgabenStatusDto.valueOf(aufgabe.getAufgabenStatus().name())));
         }
         return ergebnis;
 
@@ -70,13 +71,14 @@ public class AufgabeService {
     }
 
     @Transactional
-    public void statusAendern(String email, UUID aufgabeId, AufgabenStatus neuerStatus) {
+    public void statusAendern(String email, UUID aufgabeId, AufgabenStatusDto neuerStatus) {
+        AufgabenStatus status = AufgabenStatus.valueOf(neuerStatus.name());
         Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId)
                 .orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
         Projekt projekt = aufgabe.getProjekt();
         pruefeMitglied(projekt, email);
         pruefeNichtArchiviert(projekt);
-        aufgabe.setAufgabenStatus(neuerStatus);
+        aufgabe.setAufgabenStatus(status);
 
     }
 
