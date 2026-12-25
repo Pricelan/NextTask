@@ -66,7 +66,7 @@ public class ProjektService {
             String projektleitung = ermittleProjektleitung(projekt);
 
             ergebnis.add(new ProjektUebersichtDto(
-                    projekt.getId(), projekt.getName(), projektleitung, fortschritt, gesamt - erledigt
+                    projekt.getId(), projekt.getName(), projektleitung, fortschritt, gesamt - erledigt,projekt.isArchiviert()
             ));
 
         }
@@ -142,11 +142,11 @@ public class ProjektService {
         Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
         Projekt projekt = projektRepository.findById(projektId)
                 .orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
-        long gesamt = aufgabeRepository.countByProjekt(projekt);
-        long erledigt = aufgabeRepository.countByProjektAndAufgabenStatus(projekt, AufgabenStatus.ERLEDIGT);
         if (!mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, konto)) {
             throw new KeineBerechtigungException("Benutzer ist nicht Mitglied des Projektes");
         }
+        long gesamt = aufgabeRepository.countByProjekt(projekt);
+        long erledigt = aufgabeRepository.countByProjektAndAufgabenStatus(projekt, AufgabenStatus.ERLEDIGT);
         return new ProjektDetailDto(projekt.getId(), projekt.getName(), projekt.getKunde(), projekt.getBeschreibung(), projekt.isArchiviert(), ermittleProjektleitung(projekt), istProjektleitung(projekt, konto), erledigt, gesamt);
     }
 

@@ -45,6 +45,7 @@ class MitgliedschaftServiceTest {
     @Autowired
     private EntityManager entityManager;
 
+    private Mandant mandant;
     private static final String LEA = "lea.leitung@priceland.example";
     private static final String TOM = "tom.team@priceland.example";
     private UUID projektId;
@@ -52,7 +53,7 @@ class MitgliedschaftServiceTest {
 
     @BeforeEach
     void vorbereiten() {
-        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
         Projektrolle mitarbeitende = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Mitarbeitende"));
         Benutzerkonto benutzer1 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
@@ -119,8 +120,22 @@ class MitgliedschaftServiceTest {
     }
 
     @Test
-    void mitarbeiterDarfKandidatenNichtSehen(){
-        assertThatThrownBy(()-> mitgliedschaftService.findeMoeglicheMitglieder(TOM, projektId))
-        .isInstanceOf(KeineBerechtigungException.class);
+    void mitarbeiterDarfKandidatenNichtSehen() {
+        assertThatThrownBy(() -> mitgliedschaftService.findeMoeglicheMitglieder(TOM, projektId))
+                .isInstanceOf(KeineBerechtigungException.class);
+    }
+
+    @Test
+    void adminKannNichtMitgliedWerden() {
+        // Arrange
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.ADMIN, "admin@priceland.example", "hash", "Andy Admin"));
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act + Assert
+        assertThatThrownBy(() -> mitgliedschaftService.mitgliedHinzufuegen(LEA, projektId, "admin@priceland.example"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Administratoren");
+
     }
 }

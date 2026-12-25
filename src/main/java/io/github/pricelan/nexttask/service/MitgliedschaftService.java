@@ -1,10 +1,7 @@
 package io.github.pricelan.nexttask.service;
 
 
-import io.github.pricelan.nexttask.domain.Benutzerkonto;
-import io.github.pricelan.nexttask.domain.Mitgliedschaft;
-import io.github.pricelan.nexttask.domain.Projekt;
-import io.github.pricelan.nexttask.domain.Projektrolle;
+import io.github.pricelan.nexttask.domain.*;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
 import io.github.pricelan.nexttask.repository.ProjektRepository;
@@ -54,6 +51,9 @@ public class MitgliedschaftService {
         if (!projekt.getMandant().getId().equals(mitarbeiter.getMandant().getId())) {
             throw new IllegalArgumentException("Mitarbeiter gehört nicht zum Unternehmen");
         }
+        if (mitarbeiter.getSystemrolle() == Systemrolle.ADMIN){
+            throw new IllegalArgumentException("Administratoren können keinem Projekt hinzugefügt werden");
+        }
         if (mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, mitarbeiter)) {
             throw new IllegalStateException("Der Mitarbeiter ist bereits Mitglied");
         }
@@ -89,7 +89,8 @@ public class MitgliedschaftService {
                 .collect(Collectors.toSet());
         return benutzerkontoRepository.findByMandantOrderByBenutzernameAsc(projekt.getMandant()).stream()
                 .filter(k -> !mitgliedIds.contains(k.getId()))
-                .map(k -> new BenutzerAuswahlDto(k.getBenutzername(),k.getEmail()))
+                .filter(k -> k.getSystemrolle() != Systemrolle.ADMIN)
+                .map(k -> new BenutzerAuswahlDto(k.getBenutzername(), k.getEmail()))
                 .toList();
 
     }

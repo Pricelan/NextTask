@@ -3,6 +3,7 @@ package io.github.pricelan.nexttask.ui;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
@@ -24,10 +25,9 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.security.AuthenticationContext;
 import io.github.pricelan.nexttask.service.AufgabeService;
+import io.github.pricelan.nexttask.service.MitgliedschaftService;
 import io.github.pricelan.nexttask.service.ProjektService;
-import io.github.pricelan.nexttask.service.dto.AufgabeDto;
-import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
-import io.github.pricelan.nexttask.service.dto.ProjektDetailDto;
+import io.github.pricelan.nexttask.service.dto.*;
 import jakarta.annotation.security.PermitAll;
 
 import java.util.Objects;
@@ -44,15 +44,19 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
     private final String email;
     private final Span fortschrittText = new Span();
     private final ProgressBar fortschrittBalken = new ProgressBar();
+    private final Grid<MitgliedDto> mitglieder = new Grid<>(MitgliedDto.class, false);
+    private final MitgliedschaftService mitgliedschaftService;
+
     private UUID projektId;
 
     private final H2 titel = new H2();
     private final Span status = new Span();
     private final Button bearbeiten = new Button("Projekt bearbeiten");
     private final Button neueAufgabe = new Button("+ Neue Aufgabe");
+    private final Button mitgliedHinzufuegen = new Button("+ Mitglied hinzufügen");
     private Grid.Column<AufgabeDto> aktionSpalte;
 
-    public ProjektDetailView(AuthenticationContext authenticationContext, ProjektService projektService, AufgabeService aufgabeService) {
+    public ProjektDetailView(AuthenticationContext authenticationContext, ProjektService projektService, AufgabeService aufgabeService, MitgliedschaftService mitgliedschaftService) {
         this.projektService = projektService;
         this.email = authenticationContext.getPrincipalName().orElse("");
         this.aufgabeService = aufgabeService;
@@ -62,6 +66,13 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
         add(kopfzeile);
         add(new H3("Fortschritt"), fortschrittText, fortschrittBalken);
+        mitglieder.addColumn(MitgliedDto::benutzername).setHeader("Benutzername");
+        mitglieder.addColumn(MitgliedDto::projektrolle).setHeader("Rolle");
+        mitglieder.setAllRowsVisible(true);
+        mitgliedHinzufuegen.addClickListener(e -> oeffneMitgliedDialog());
+        HorizontalLayout mitgliederKopf = new HorizontalLayout(new H3("Mitglieder"), mitgliedHinzufuegen);
+        mitgliederKopf.setAlignItems(FlexComponent.Alignment.CENTER);
+        add(mitgliederKopf, mitglieder);
         aufgaben.addColumn(AufgabeDto::name).setHeader("Aufgabe");
         aufgaben.addColumn(dto -> statusAnzeigename(dto.status())).setHeader("Status");
         aufgaben.setItemDetailsRenderer(new ComponentRenderer<>(dto ->
@@ -71,6 +82,8 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         HorizontalLayout aufgabenKopf = new HorizontalLayout(new H3("Aufgaben"), neueAufgabe);
         aufgabenKopf.setAlignItems(FlexComponent.Alignment.CENTER);
         add(aufgabenKopf, aufgaben);
+        this.mitgliedschaftService = mitgliedschaftService;
+
     }
 
     private String statusAnzeigename(AufgabenStatusDto status) {
@@ -87,10 +100,13 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
     }
 
     private void ladeProjekt() {
+
         ProjektDetailDto projekt = projektService.findeProjekt(email, projektId);
+        boolean darfVerwalten = projekt.istLeitung() && !projekt.archiviert();
         titel.setText(projekt.name());
         status.setText(projekt.archiviert() ? "archiviert" : "aktiv");
-        bearbeiten.setVisible(projekt.istLeitung() && !projekt.archiviert());
+        bearbeiten.setVisible(darfVerwalten);
+        mitgliedHinzufuegen.setVisible(darfVerwalten);
         neueAufgabe.setVisible(!projekt.archiviert());
         aktionSpalte.setVisible(!projekt.archiviert());
 
@@ -101,12 +117,17 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         fortschrittBalken.setValue(anteil);
     }
 
+    private void ladeMitglieder() {
+        mitglieder.setItems(mitgliedschaftService.findeMitglieder(email, projektId));
+    }
+
 
     @Override
     public void setParameter(BeforeEvent event, String parameter) {
         projektId = UUID.fromString(parameter);
         ladeProjekt();
         ladeAufgaben();
+        ladeMitglieder();
     }
 
     private void oeffneAufgabeDialog(AufgabeDto aufgabe) {
@@ -150,6 +171,33 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         Button abbrechen = new Button("Abbrechen", e -> dialog.close());
         dialog.getFooter().add(abbrechen, speichern);
         dialog.open();
+    }
+
+    private void oeffneMitgliedDialog() {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Mitarbeiter:in hinzufügen");
+        ComboBox<BenutzerAuswahlDto> auswahl = new ComboBox<>("Mitarbeiter:in");
+        auswahl.setItems(mitgliedschaftService.findeMoeglicheMitglieder(email, projektId));
+        auswahl.setItemLabelGenerator(BenutzerAuswahlDto::benutzername);
+        dialog.add(auswahl);
+
+        Button hinzufuegen = new Button("Hinzufügen", e -> {
+            if (auswahl.getValue() == null) {
+                Notification.show("Bitte eine Person auswählen");
+                return;
+            }
+            try {
+                mitgliedschaftService.mitgliedHinzufuegen(email, projektId, auswahl.getValue().email());
+                Notification.show("Mitarbeiter:in hinzugefügt");
+                dialog.close();
+                ladeMitglieder();
+            } catch (RuntimeException ex) {
+                Notification.show(ex.getMessage());
+            }
+        });
+        dialog.getFooter().add(new Button("Abbrechen", e -> dialog.close()), hinzufuegen);
+        dialog.open();
+
     }
 
 }

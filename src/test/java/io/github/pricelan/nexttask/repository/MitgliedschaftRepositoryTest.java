@@ -2,6 +2,7 @@ package io.github.pricelan.nexttask.repository;
 
 import io.github.pricelan.nexttask.TestcontainersConfiguration;
 import io.github.pricelan.nexttask.domain.*;
+import io.github.pricelan.nexttask.service.MitgliedschaftService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ class MitgliedschaftRepositoryTest {
     private Projekt projekt;
     private Projektrolle projektleitung;
     private Projektrolle mitarbeitende;
+    private Mandant mandant;
     @Autowired
     private MandantRepository mandantRepository;
     @Autowired
@@ -36,10 +38,12 @@ class MitgliedschaftRepositoryTest {
     private MitgliedschaftRepository mitgliedschaftRepository;
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    private MitgliedschaftService mitgliedschaftService;
 
     @BeforeEach
     void datenAnlegen() {
-        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
         benutzer = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, "max.muster@firma.de", "hash", "Max Muster"));
         projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt x", null, null));
         projektleitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
@@ -100,5 +104,7 @@ class MitgliedschaftRepositoryTest {
         assertThat(geladen.getProjektrolle().getName()).isEqualTo("Projektleitung");
 
     }
+
+
 
 }
