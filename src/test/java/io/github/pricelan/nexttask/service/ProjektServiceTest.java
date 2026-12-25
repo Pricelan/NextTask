@@ -81,6 +81,39 @@ class ProjektServiceTest {
     }
 
     @Test
+    void fortschrittWirdKaufmaenischGerundet() {
+        // Arrange
+        Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));
+        Benutzerkonto benutzer1 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.PROJEKTLEITUNG, LEA, "hash", "Lea Leitung"));
+        Benutzerkonto benutzer2 = benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, "hash", "TOM Team"));
+
+        Projekt projekt = projektRepository.saveAndFlush(new Projekt(mandant, "Projekt", null, null));
+        Projektrolle leitung = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Projektleitung"));
+        Projektrolle mitarbeiter = projektrolleRepository.saveAndFlush(new Projektrolle(mandant, "Mitarbeitende"));
+        Mitgliedschaft mitgliedschaft1 = mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projekt, benutzer1, leitung));
+        Mitgliedschaft mitgliedschaft2 = mitgliedschaftRepository.saveAndFlush(new Mitgliedschaft(projekt, benutzer2, mitarbeiter));
+
+        Aufgabe aufgabe1 = aufgabeRepository.saveAndFlush(new Aufgabe(projekt, "Aufgabe1", "Beschreibung1"));
+        Aufgabe aufgabe2 = aufgabeRepository.saveAndFlush(new Aufgabe(projekt, "Aufgabe2", "Beschreibung2"));
+        Aufgabe aufgabe3 = aufgabeRepository.saveAndFlush(new Aufgabe(projekt, "Aufgabe3", "Beschreibung3"));
+        aufgabe2.setAufgabenStatus(AufgabenStatus.ERLEDIGT);
+        aufgabe3.setAufgabenStatus(AufgabenStatus.ERLEDIGT);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        List<ProjektUebersichtDto> ergebnis = projektService.findeMeineAktivenProjekte(TOM);
+
+        // Assert
+
+        assertThat(ergebnis).hasSize(1);
+        ProjektUebersichtDto dto = ergebnis.get(0);
+        assertThat(dto.fortschritt()).isEqualTo(67);
+        assertThat(dto.offeneAufgaben()).isEqualTo(1L);
+
+    }
+
+    @Test
     void archiviertesProjektErscheintNicht() {
         // Arrange
         Mandant mandant = mandantRepository.saveAndFlush(new Mandant("Testmandant"));

@@ -61,7 +61,7 @@ public class ProjektService {
 
             long gesamt = aufgabeRepository.countByProjekt(projekt);
             long erledigt = aufgabeRepository.countByProjektAndAufgabenStatus(projekt, AufgabenStatus.ERLEDIGT);
-            int fortschritt = gesamt == 0 ? 0 : (int) (erledigt * 100 / gesamt);
+            int fortschritt = gesamt == 0 ? 0 : (int) Math.round(erledigt * 100.0 / gesamt);
 
             String projektleitung = ermittleProjektleitung(projekt);
 
