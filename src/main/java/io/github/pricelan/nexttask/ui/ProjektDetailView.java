@@ -1,0 +1,136 @@
+package io.github.pricelan.nexttask.ui;
+
+
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.textfield.TextArea;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.BeforeEvent;
+import com.vaadin.flow.router.HasUrlParameter;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
+import com.vaadin.flow.spring.security.AuthenticationContext;
+import io.github.pricelan.nexttask.service.AufgabeService;
+import io.github.pricelan.nexttask.service.ProjektService;
+import io.github.pricelan.nexttask.service.dto.AufgabeDto;
+import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
+import io.github.pricelan.nexttask.service.dto.ProjektDetailDto;
+import jakarta.annotation.security.PermitAll;
+
+import java.util.Objects;
+import java.util.UUID;
+
+@Route("projekte/detail")
+@PageTitle("Projektdetails | NextTask")
+@PermitAll
+public class ProjektDetailView extends VerticalLayout implements HasUrlParameter<String> {
+
+    private final ProjektService projektService;
+    private final AufgabeService aufgabeService;
+    private final Grid<AufgabeDto> aufgaben = new Grid<>(AufgabeDto.class, false);
+    private final String email;
+    private UUID projektId;
+
+    private final H2 titel = new H2();
+    private final Span status = new Span();
+    private final Button bearbeiten = new Button("Projekt bearbeiten");
+    private final Button neueAufgabe = new Button("+ Neue Aufgabe");
+    private Grid.Column<AufgabeDto> aktionSpalte;
+
+    public ProjektDetailView(AuthenticationContext authenticationContext, ProjektService projektService, AufgabeService aufgabeService) {
+        this.projektService = projektService;
+        this.email = authenticationContext.getPrincipalName().orElse("");
+        this.aufgabeService = aufgabeService;
+
+        bearbeiten.addClickListener(e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, projektId.toString()));
+        HorizontalLayout kopfzeile = new HorizontalLayout(titel, status, bearbeiten);
+        kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        add(kopfzeile);
+        aufgaben.addColumn(AufgabeDto::name).setHeader("Aufgabe");
+        aufgaben.addColumn(dto -> statusAnzeigename(dto.status())).setHeader("Status");
+        aktionSpalte = aufgaben.addComponentColumn(dto -> new Button("Bearbeiten", e -> oeffneAufgabeDialog(dto))).setHeader("Aktion");
+        neueAufgabe.addClickListener(e -> oeffneAufgabeDialog(null));
+        HorizontalLayout aufgabenKopf = new HorizontalLayout(new H3("Aufgaben"), neueAufgabe);
+        aufgabenKopf.setAlignItems(FlexComponent.Alignment.CENTER);
+        add(aufgabenKopf, aufgaben);
+    }
+
+    private String statusAnzeigename(AufgabenStatusDto status) {
+        return switch (status) {
+            case OFFEN -> "offen";
+            case IN_BEARBEITUNG -> "in Bearbeitung";
+            case ERLEDIGT -> "erledigt";
+        };
+
+    }
+
+    private void ladeAufgaben() {
+        aufgaben.setItems(aufgabeService.findeAufgabenImProjekt(email, projektId));
+    }
+
+
+    @Override
+    public void setParameter(BeforeEvent event, String parameter) {
+        projektId = UUID.fromString(parameter);
+        ProjektDetailDto projekt = projektService.findeProjekt(email, projektId);
+        titel.setText(projekt.name());
+        status.setText(projekt.archiviert() ? "archiviert" : "aktiv");
+        bearbeiten.setVisible(projekt.istLeitung() && !projekt.archiviert());
+        ladeAufgaben();
+
+    }
+
+    private void oeffneAufgabeDialog(AufgabeDto aufgabe) {
+        boolean neu = (aufgabe == null);
+
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle(neu ? "Aufgabe erstellen" : "Aufgabe bearbeiten");
+
+        TextField titelFeld = new TextField("Titel");
+        TextArea beschreibungFeld = new TextArea("Beschreibung");
+        Select<AufgabenStatusDto> statusFeld = new Select<>();
+        statusFeld.setLabel("Status");
+        statusFeld.setItems(AufgabenStatusDto.values());
+        statusFeld.setItemLabelGenerator(this::statusAnzeigename);   // zeigt "in Bearbeitung" statt IN_BEARBEITUNG
+
+        if (neu) {
+            statusFeld.setValue(AufgabenStatusDto.OFFEN);
+            statusFeld.setReadOnly(true);           // beim Anlegen immer "offen", wie im Mockup
+        } else {
+            titelFeld.setValue(aufgabe.name());
+            beschreibungFeld.setValue(Objects.requireNonNullElse(aufgabe.beschreibung(), ""));
+            statusFeld.setValue(aufgabe.status());
+        }
+        dialog.add(new FormLayout(titelFeld, beschreibungFeld, statusFeld));
+
+        Button speichern = new Button("Speichern", e -> {
+            try {
+                if (neu) {
+                    aufgabeService.aufgabeAnlegen(email, projektId, titelFeld.getValue(), beschreibungFeld.getValue());
+                } else {
+                    aufgabeService.aufgabeBearbeiten(email, aufgabe.id(), titelFeld.getValue(), beschreibungFeld.getValue(), statusFeld.getValue());
+                }
+                Notification.show("Aufgabe gespeichert");
+                dialog.close();
+                ladeAufgaben();
+            } catch (RuntimeException ex) {
+                Notification.show(ex.getMessage());
+            }
+        });
+        Button abbrechen = new Button("Abbrechen", e -> dialog.close());
+        dialog.getFooter().add(abbrechen, speichern);
+        dialog.open();
+    }
+
+}

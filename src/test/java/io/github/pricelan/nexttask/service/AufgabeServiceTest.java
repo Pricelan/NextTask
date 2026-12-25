@@ -128,7 +128,7 @@ class AufgabeServiceTest {
         entityManager.clear();
 
         // Act
-        aufgabeService.aufgabeBearbeiten(LEA, aufgabeId, "Aufgabe geändert", "Beschreibung geändert");
+        aufgabeService.aufgabeBearbeiten(LEA, aufgabeId, "Aufgabe geändert", "Beschreibung geändert", AufgabenStatusDto.OFFEN);
         entityManager.flush();
         entityManager.clear();
 
@@ -138,6 +138,28 @@ class AufgabeServiceTest {
         AufgabeDto dto = ergebnis.get(0);
         assertThat(dto.name()).isEqualTo("Aufgabe geändert");
         assertThat(dto.beschreibung()).isEqualTo("Beschreibung geändert");
+
+    }
+
+    @Test
+    void mitgliedBearbeitetNameUndStatusZusammen() {
+        // Arrange
+        UUID aufgabeId = aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        aufgabeService.aufgabeBearbeiten(LEA, aufgabeId, "name geändert", "geändert", AufgabenStatusDto.ERLEDIGT);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Assert
+        List<AufgabeDto> ergebnis = aufgabeService.findeAufgabenImProjekt(LEA, projektId);
+        assertThat(ergebnis).hasSize(1);
+        AufgabeDto dto = ergebnis.get(0);
+        assertThat(dto.name()).isEqualTo("name geändert");
+        assertThat(dto.beschreibung()).isEqualTo("geändert");
+        assertThat(dto.status()).isEqualTo(AufgabenStatusDto.ERLEDIGT);
 
     }
 }

@@ -42,7 +42,7 @@ public class ProjekteView extends VerticalLayout {
                         new Button("Bearbeiten", e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, dto.id().toString())))
                 .setHeader("Aktion");
         aktion.setVisible(istProjektleitung);
-
+        grid.addItemClickListener(e -> UI.getCurrent().navigate(ProjektDetailView.class, e.getItem().id().toString()));
         Button neu = new Button("Projekt anlegen", e -> UI.getCurrent().navigate(ProjektAnlegenView.class));
         neu.setVisible(istProjektleitung);
 

@@ -47,8 +47,7 @@ public class AufgabeService {
 
     @Transactional(readOnly = true)
     public List<AufgabeDto> findeAufgabenImProjekt(String email, UUID projektId) {
-        Projekt projekt = projektRepository.findById(projektId)
-                .orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
+        Projekt projekt = projektRepository.findById(projektId).orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
         pruefeMitglied(projekt, email);
 
         List<AufgabeDto> ergebnis = new ArrayList<>();
@@ -61,8 +60,7 @@ public class AufgabeService {
 
     @Transactional
     public UUID aufgabeAnlegen(String email, UUID projektId, String name, String beschreibung) {
-        Projekt projekt = projektRepository.findById(projektId)
-                .orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
+        Projekt projekt = projektRepository.findById(projektId).orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
         pruefeMitglied(projekt, email);
         pruefeNichtArchiviert(projekt);
         Aufgabe aufgabe = aufgabeRepository.save(new Aufgabe(projekt, name, beschreibung));
@@ -73,25 +71,22 @@ public class AufgabeService {
     @Transactional
     public void statusAendern(String email, UUID aufgabeId, AufgabenStatusDto neuerStatus) {
         AufgabenStatus status = AufgabenStatus.valueOf(neuerStatus.name());
-        Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId)
-                .orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
+        Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId).orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
         Projekt projekt = aufgabe.getProjekt();
         pruefeMitglied(projekt, email);
         pruefeNichtArchiviert(projekt);
         aufgabe.setAufgabenStatus(status);
-
     }
 
     @Transactional
-    public void aufgabeBearbeiten(String email, UUID aufgabeId, String name, String beschreibung) {
-        Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId)
-                .orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
+    public void aufgabeBearbeiten(String email, UUID aufgabeId, String name, String beschreibung, AufgabenStatusDto neuerStatus) {
+        AufgabenStatus status = AufgabenStatus.valueOf(neuerStatus.name());
+        Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId).orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
         Projekt projekt = aufgabe.getProjekt();
         pruefeMitglied(projekt, email);
         pruefeNichtArchiviert(projekt);
         aufgabe.bearbeiten(name, beschreibung);
-
-
+        aufgabe.setAufgabenStatus(status);
     }
 
 }

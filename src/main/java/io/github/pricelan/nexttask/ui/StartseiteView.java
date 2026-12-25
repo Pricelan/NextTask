@@ -1,5 +1,6 @@
 package io.github.pricelan.nexttask.ui;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -28,7 +29,7 @@ public class StartseiteView extends VerticalLayout {
         grid.addColumn(ProjektUebersichtDto::projektleitung).setHeader("Projektleitung");
         grid.addColumn(dto -> dto.fortschritt() + " %").setHeader("Fortschritt");
         grid.addColumn(ProjektUebersichtDto::offeneAufgaben).setHeader("Offene Aufgaben");
-
+        grid.addItemClickListener(e -> UI.getCurrent().navigate(ProjektDetailView.class, e.getItem().id().toString()));
         grid.setItems(projektService.findeMeineAktivenProjekte(email));
         add(new H2("Meine Projekte"));
         add(grid);
