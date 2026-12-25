@@ -9,12 +9,17 @@ import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
 import io.github.pricelan.nexttask.repository.ProjektRepository;
 import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
+import io.github.pricelan.nexttask.service.dto.BenutzerAuswahlDto;
 import io.github.pricelan.nexttask.service.dto.MitgliedDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+
+import static com.vaadin.frontendtools.internal.commons.io.file.PathUtils.filter;
 
 @Service
 public class MitgliedschaftService {
@@ -65,11 +70,28 @@ public class MitgliedschaftService {
             throw new KeineBerechtigungException("Benutzer ist nicht Mitglied des Projektes");
         }
         return mitgliedschaftRepository.findByProjekt(projekt).stream()
-                .map(m-> new MitgliedDto(
+                .map(m -> new MitgliedDto(
                         m.getBenutzerkonto().getBenutzername(),
                         m.getBenutzerkonto().getEmail(),
                         m.getProjektrolle().getName()))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BenutzerAuswahlDto> findeMoeglicheMitglieder(String leitungEmail, UUID projektId) {
+        Projekt projekt = projektRepository.findById(projektId).orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
+        Benutzerkonto leitung = benutzerkontoRepository.findByEmailIgnoreCase(leitungEmail).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
+        if (!mitgliedschaftRepository.existsByProjektAndBenutzerkontoAndProjektrolle_Name(projekt, leitung, PROJEKTLEITUNG)) {
+            throw new KeineBerechtigungException("Nur die Projektleitung darf Mitglieder hinzufügen");
+        }
+        Set<UUID> mitgliedIds = mitgliedschaftRepository.findByProjekt(projekt).stream()
+                .map(m -> m.getBenutzerkonto().getId())
+                .collect(Collectors.toSet());
+        return benutzerkontoRepository.findByMandantOrderByBenutzernameAsc(projekt.getMandant()).stream()
+                .filter(k -> !mitgliedIds.contains(k.getId()))
+                .map(k -> new BenutzerAuswahlDto(k.getBenutzername(),k.getEmail()))
+                .toList();
+
     }
 
 

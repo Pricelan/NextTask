@@ -9,6 +9,7 @@ import io.github.pricelan.nexttask.domain.Systemrolle;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
+import io.github.pricelan.nexttask.service.dto.BenutzerAuswahlDto;
 import io.github.pricelan.nexttask.service.dto.MitgliedDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,5 +106,21 @@ class MitgliedschaftServiceTest {
         assertThatThrownBy(() -> mitgliedschaftService.findeMitglieder(TOM, projektId))
                 .isInstanceOf(KeineBerechtigungException.class);
 
+    }
+
+    @Test
+    void leitungSiehtNurNichtmitgliederAlsKandidaten() {
+        // Act
+        List<BenutzerAuswahlDto> ergebnis = mitgliedschaftService.findeMoeglicheMitglieder(LEA, projektId);
+
+        // Assert
+        assertThat(ergebnis).extracting(BenutzerAuswahlDto::email).containsExactly(TOM);
+
+    }
+
+    @Test
+    void mitarbeiterDarfKandidatenNichtSehen(){
+        assertThatThrownBy(()-> mitgliedschaftService.findeMoeglicheMitglieder(TOM, projektId))
+        .isInstanceOf(KeineBerechtigungException.class);
     }
 }
