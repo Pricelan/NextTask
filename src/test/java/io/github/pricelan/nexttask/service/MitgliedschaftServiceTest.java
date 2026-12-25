@@ -2,10 +2,14 @@ package io.github.pricelan.nexttask.service;
 
 
 import io.github.pricelan.nexttask.TestcontainersConfiguration;
-import io.github.pricelan.nexttask.domain.*;
+import io.github.pricelan.nexttask.domain.Benutzerkonto;
+import io.github.pricelan.nexttask.domain.Mandant;
+import io.github.pricelan.nexttask.domain.Projektrolle;
+import io.github.pricelan.nexttask.domain.Systemrolle;
 import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
+import io.github.pricelan.nexttask.service.dto.MitgliedDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,6 +47,7 @@ class MitgliedschaftServiceTest {
     private static final String LEA = "lea.leitung@priceland.example";
     private static final String TOM = "tom.team@priceland.example";
     private UUID projektId;
+
 
     @BeforeEach
     void vorbereiten() {
@@ -73,7 +79,31 @@ class MitgliedschaftServiceTest {
     @Test
     void mitarbeiterDarfNiemandenHinzufuegen() {
         // Act + Assert
-        assertThatThrownBy(()-> mitgliedschaftService.mitgliedHinzufuegen(TOM, projektId, TOM))
+        assertThatThrownBy(() -> mitgliedschaftService.mitgliedHinzufuegen(TOM, projektId, TOM))
                 .isInstanceOf(KeineBerechtigungException.class);
+    }
+
+    @Test
+    void mitgliedSiehtMitgliederMitRolle() {
+        // Arrange
+        mitgliedschaftService.mitgliedHinzufuegen(LEA, projektId, TOM);
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act
+        List<MitgliedDto> ergebnis = mitgliedschaftService.findeMitglieder(TOM, projektId);
+
+        // Assert
+        assertThat(ergebnis).hasSize(2);
+        assertThat(ergebnis).extracting(MitgliedDto::projektrolle)
+                .containsExactlyInAnyOrder("Projektleitung", "Mitarbeitende");
+    }
+
+    @Test
+    void nichtmitgliedDarfMitgliederNichtSehen() {
+        // Act + Assert
+        assertThatThrownBy(() -> mitgliedschaftService.findeMitglieder(TOM, projektId))
+                .isInstanceOf(KeineBerechtigungException.class);
+
     }
 }

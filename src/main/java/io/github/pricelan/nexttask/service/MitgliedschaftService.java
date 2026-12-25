@@ -9,9 +9,11 @@ import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
 import io.github.pricelan.nexttask.repository.ProjektRepository;
 import io.github.pricelan.nexttask.repository.ProjektrolleRepository;
+import io.github.pricelan.nexttask.service.dto.MitgliedDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -55,6 +57,20 @@ public class MitgliedschaftService {
         mitgliedschaftRepository.save(new Mitgliedschaft(projekt, mitarbeiter, rolle));
     }
 
+    @Transactional(readOnly = true)
+    public List<MitgliedDto> findeMitglieder(String email, UUID projektId) {
+        Projekt projekt = projektRepository.findById(projektId).orElseThrow(() -> new IllegalArgumentException("Projekt nicht gefunden"));
+        Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
+        if (!mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, konto)) {
+            throw new KeineBerechtigungException("Benutzer ist nicht Mitglied des Projektes");
+        }
+        return mitgliedschaftRepository.findByProjekt(projekt).stream()
+                .map(m-> new MitgliedDto(
+                        m.getBenutzerkonto().getBenutzername(),
+                        m.getBenutzerkonto().getEmail(),
+                        m.getProjektrolle().getName()))
+                .toList();
+    }
 
 
 }
