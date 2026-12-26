@@ -4,10 +4,14 @@ package io.github.pricelan.nexttask.ui;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -38,7 +42,15 @@ public class ProjekteView extends VerticalLayout {
 
         grid.addColumn(ProjektUebersichtDto::name).setHeader("Projekt");
         grid.addColumn(ProjektUebersichtDto::projektleitung).setHeader("Projektleitung");
-        grid.addColumn(dto -> dto.fortschritt() + " %").setHeader("Fortschritt");
+        grid.addComponentColumn(dto -> {
+            ProgressBar balken = new ProgressBar();
+            balken.setValue(dto.fortschritt()/100.0);
+            Span prozent = new Span(dto.fortschritt() + " %");
+            HorizontalLayout zelle = new HorizontalLayout(balken, prozent);
+            zelle.setAlignItems(FlexComponent.Alignment.CENTER);
+            return zelle;
+        }).setHeader("Fortschritt");
+
         grid.addColumn(ProjektUebersichtDto::offeneAufgaben).setHeader("Offene Aufgaben");
         Grid.Column<ProjektUebersichtDto> aktion = grid.addComponentColumn(dto -> {
             Button bearbeiten = new Button("Bearbeiten", e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, dto.id().toString()));
@@ -50,7 +62,7 @@ public class ProjekteView extends VerticalLayout {
                     } else {
                         projektService.projektArchivieren(email, dto.id());
                     }
-                    Notification.show(dto.archiviert() ? "Projekt reaktiviert" : "Projekt archiviert",3000,Notification.Position.TOP_CENTER);
+                    Notification.show(dto.archiviert() ? "Projekt reaktiviert" : "Projekt archiviert", 3000, Notification.Position.TOP_CENTER);
                     ladeProjekt();
                 } catch (RuntimeException ex) {
                     Notification.show(ex.getMessage());
@@ -60,10 +72,24 @@ public class ProjekteView extends VerticalLayout {
         }).setHeader("Aktion");
         aktion.setVisible(istProjektleitung);
         grid.addItemClickListener(e -> UI.getCurrent().navigate(ProjektDetailView.class, e.getItem().id().toString()));
-        Button neu = new Button("Projekt anlegen", e -> UI.getCurrent().navigate(ProjektAnlegenView.class));
+        grid.setAllRowsVisible(true);
+        Button neu = new Button("+ Neues Projekt", e -> UI.getCurrent().navigate(ProjektAnlegenView.class));
+        neu.addThemeName("primary");
         neu.setVisible(istProjektleitung);
 
-        add(new H2("Projekte"), neu, filter, grid);
+        Span untertitel = new Span("Alle Projekte, an denen Sie beteiligt sind");
+        untertitel.addClassName("nt-untertitel");
+        HorizontalLayout titel = new HorizontalLayout(new H2("Projekte"), untertitel);
+        titel.setAlignItems(FlexComponent.Alignment.BASELINE);
+
+        HorizontalLayout kopf = new HorizontalLayout(titel,neu);
+        kopf.setWidthFull();
+        kopf.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        kopf.setAlignItems(FlexComponent.Alignment.CENTER);
+
+        Div karte = new Div(filter, grid);
+        karte.addClassName("nt-karte");
+        add(kopf,karte);
         ladeProjekt();
 
     }

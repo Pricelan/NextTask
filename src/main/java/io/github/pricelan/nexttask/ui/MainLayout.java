@@ -34,11 +34,13 @@ public class MainLayout extends AppLayout {
 
     private Component erstelleKopfzeile() {
         H1 title = new H1("NextTask");
+        title.addClassName("nt-titel");
         String email = authenticationContext.getPrincipalName().orElse("");
         BenutzerInfoDto info = benutzerkontoService.findeBenutzerInfo(email);
         Span mandant = new Span(info.mandant());
+        mandant.addClassName("nt-chip");
         Span name = new Span(info.benutzername());
-        Span systemrolle = new Span(rolleAnzeigename(info.rolle()));
+        Span systemrolle = new Span(Anzeige.rolle(info.rolle()));
         Button abmelden = new Button("Abmelden", e -> authenticationContext.logout());
         Avatar avatar = new Avatar(info.benutzername());
         Span logo = new Span("NT");
@@ -46,32 +48,35 @@ public class MainLayout extends AppLayout {
         benutzer.setPadding(false);
         benutzer.setSpacing(false);
         HorizontalLayout links = new HorizontalLayout(logo, title, mandant);
+        logo.addClassName("nt-logo");
         HorizontalLayout rechts = new HorizontalLayout(avatar, benutzer, abmelden);
         HorizontalLayout layout = new HorizontalLayout(links, rechts);
+        links.setAlignItems(FlexComponent.Alignment.CENTER);
         layout.setWidthFull();
         layout.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
         return layout;
     }
 
-    private String rolleAnzeigename(String rolle) {
-        return switch (rolle) {
-            case "ADMIN" -> "Admin";
-            case "PROJEKTLEITUNG" -> "Projektleitung";
-            case "MITARBEITENDE" -> "Mitarbeitende";
-            default -> rolle;
-        };
-    }
-
     private Component erstelleSeitenleiste() {
-        SideNav sideNav = new SideNav();
-        sideNav.addItem(new SideNavItem("Startseite", ""));
-        sideNav.addItem(new SideNavItem("Projekte", "projekte"));
-        sideNav.addItem(new SideNavItem("Aufgaben", "aufgaben"));
+        SideNav hauptmenue = new SideNav();
+        hauptmenue.setLabel("Hauptmenü");
+        hauptmenue.addItem(new SideNavItem("Startseite", ""));
+
+        SideNavItem projekte = new SideNavItem("Projekte", "projekte");
+        projekte.setMatchNested(true);
+        hauptmenue.addItem(projekte);
+
+        hauptmenue.addItem(new SideNavItem("Aufgaben", "aufgaben"));
+
+        VerticalLayout seitenleiste = new VerticalLayout(hauptmenue);
 
         if (authenticationContext.hasRole("ADMIN")) {
-            sideNav.addItem(new SideNavItem("Benutzerverwaltung", "benutzer"));
+            SideNav administration = new SideNav();
+            administration.setLabel("Administration");
+            administration.addItem(new SideNavItem("Benutzerverwaltung", "benutzer"));
+            seitenleiste.add(administration);
         }
-        return sideNav;
+        return seitenleiste;
     }
 }

@@ -7,6 +7,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
@@ -55,45 +56,54 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
     private final Button neueAufgabe = new Button("+ Neue Aufgabe");
     private final Button mitgliedHinzufuegen = new Button("+ Mitglied hinzufügen");
     private Grid.Column<AufgabeDto> aktionSpalte;
+    private final Span fortschrittProzent = new Span();
 
     public ProjektDetailView(AuthenticationContext authenticationContext, ProjektService projektService, AufgabeService aufgabeService, MitgliedschaftService mitgliedschaftService) {
         this.projektService = projektService;
         this.email = authenticationContext.getPrincipalName().orElse("");
         this.aufgabeService = aufgabeService;
-
+        this.mitgliedschaftService = mitgliedschaftService;
+        status.addClassName("nt-badge");
         bearbeiten.addClickListener(e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, projektId.toString()));
         HorizontalLayout kopfzeile = new HorizontalLayout(titel, status, bearbeiten);
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        HorizontalLayout fortschrittZeile = new HorizontalLayout(fortschrittText,  fortschrittProzent);
+        fortschrittZeile.setWidthFull();
+        fortschrittZeile.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         add(kopfzeile);
-        add(new H3("Fortschritt"), fortschrittText, fortschrittBalken);
+        Div fortschrittKarte = new Div(new H3("Fortschritt"), fortschrittZeile, fortschrittBalken);
+        fortschrittKarte.addClassName("nt-karte");
+        add(fortschrittKarte);
         mitglieder.addColumn(MitgliedDto::benutzername).setHeader("Benutzername");
         mitglieder.addColumn(MitgliedDto::projektrolle).setHeader("Rolle");
         mitglieder.setAllRowsVisible(true);
         mitgliedHinzufuegen.addClickListener(e -> oeffneMitgliedDialog());
         HorizontalLayout mitgliederKopf = new HorizontalLayout(new H3("Mitglieder"), mitgliedHinzufuegen);
         mitgliederKopf.setAlignItems(FlexComponent.Alignment.CENTER);
-        add(mitgliederKopf, mitglieder);
+        mitgliederKopf.setWidthFull();
+        mitgliederKopf.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        Div mitgliederKarte = new Div(mitgliederKopf, mitglieder);
+        mitgliederKarte.addClassName("nt-karte");
+        add(mitgliederKarte);
         aufgaben.addColumn(AufgabeDto::name).setHeader("Aufgabe");
-        aufgaben.addColumn(dto -> statusAnzeigename(dto.status())).setHeader("Status");
+        aufgaben.addComponentColumn(dto -> Anzeige.statusBadge(dto.status())).setHeader("Status");
         aufgaben.setItemDetailsRenderer(new ComponentRenderer<>(dto ->
                 new Span(Objects.requireNonNullElse(dto.beschreibung(), "Keine Beschreibung"))));
         aktionSpalte = aufgaben.addComponentColumn(dto -> new Button("Bearbeiten", e -> oeffneAufgabeDialog(dto))).setHeader("Aktion");
+        aufgaben.setAllRowsVisible(true);
         neueAufgabe.addClickListener(e -> oeffneAufgabeDialog(null));
+
         HorizontalLayout aufgabenKopf = new HorizontalLayout(new H3("Aufgaben"), neueAufgabe);
         aufgabenKopf.setAlignItems(FlexComponent.Alignment.CENTER);
-        add(aufgabenKopf, aufgaben);
-        this.mitgliedschaftService = mitgliedschaftService;
+        aufgabenKopf.setWidthFull();
+        aufgabenKopf.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        Div aufgabenKarte = new Div(aufgabenKopf, aufgaben);
+        aufgabenKarte.addClassName("nt-karte");
+        add(aufgabenKarte);
+
 
     }
 
-    private String statusAnzeigename(AufgabenStatusDto status) {
-        return switch (status) {
-            case OFFEN -> "offen";
-            case IN_BEARBEITUNG -> "in Bearbeitung";
-            case ERLEDIGT -> "erledigt";
-        };
-
-    }
 
     private void ladeAufgaben() {
         aufgaben.setItems(aufgabeService.findeAufgabenImProjekt(email, projektId));
@@ -113,7 +123,9 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         long erledigt = projekt.erledigteAufgaben();
         long gesamt = projekt.aufgabenGesamt();
         double anteil = (gesamt == 0) ? 0 : (double) erledigt / gesamt;
-        fortschrittText.setText(erledigt + " von " + gesamt + " Aufgaben erledigt " + Math.round(anteil * 100) + " %");
+        fortschrittText.setText(erledigt + " von " + gesamt + " Aufgaben erledigt");
+        fortschrittProzent.setText(Math.round(anteil * 100) + " %");
+        status.setClassName("nt-badge-archiviert", projekt.archiviert());
         fortschrittBalken.setValue(anteil);
     }
 
@@ -146,7 +158,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         Select<AufgabenStatusDto> statusFeld = new Select<>();
         statusFeld.setLabel("Status");
         statusFeld.setItems(AufgabenStatusDto.values());
-        statusFeld.setItemLabelGenerator(this::statusAnzeigename);   // zeigt "in Bearbeitung" statt IN_BEARBEITUNG
+        statusFeld.setItemLabelGenerator(Anzeige::status);   // zeigt "in Bearbeitung" statt IN_BEARBEITUNG
 
         if (neu) {
             statusFeld.setValue(AufgabenStatusDto.OFFEN);
