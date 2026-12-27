@@ -5,7 +5,6 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -54,10 +53,10 @@ public class AufgabenView extends VerticalLayout {
             auswahl.addValueChangeListener(e -> {
                 try {
                     aufgabeService.statusAendern(email, dto.id(), e.getValue());
-                    Notification.show("Status geändert", 3000, Notification.Position.TOP_CENTER);
+                    Meldung.erfolg("Status geändert");
                     ladeAufgaben();
                 } catch (RuntimeException ex) {
-                    Notification.show(ex.getMessage(), 5000, Notification.Position.TOP_CENTER);
+                    Meldung.fehler(ex.getMessage());
                     ladeAufgaben();
                 }
             });

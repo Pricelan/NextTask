@@ -4,9 +4,11 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.EmailField;
@@ -36,14 +38,29 @@ public class BenutzerverwaltungView extends VerticalLayout {
 
         grid.addColumn(BenutzerUebersichtDto::benutzername).setHeader("Benutzername");
         grid.addColumn(BenutzerUebersichtDto::email).setHeader("E-Mail");
-        grid.addColumn(BenutzerUebersichtDto::systemrolle).setHeader("Systemrolle");
+        grid.addColumn(dto -> Anzeige.rolle(dto.systemrolle())).setHeader("Systemrolle");
+        grid.setAllRowsVisible(true);
+
+        Button neue = new Button("+ Konto anlegen", e -> oeffneDialog());
+        neue.addThemeName("primary");
+
+        Span untertitel = new Span("Konten und Systemrollen im Mandanten");
+        untertitel.addClassName("nt-untertitel");
+        HorizontalLayout titel = new HorizontalLayout(new H2("Benutzerverwaltung"), untertitel);
+        titel.setAlignItems(FlexComponent.Alignment.BASELINE);
+
+        HorizontalLayout kopf = new HorizontalLayout(titel, neue);
+        kopf.setWidthFull();
+        kopf.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        kopf.setAlignItems(FlexComponent.Alignment.CENTER);
+
+        Div karte = new Div(grid);
+        karte.addClassName("nt-karte");
+        add(kopf, karte);
+
 
         grid.addComponentColumn(dto -> new Button("Rolle ändern", e -> oeffneRollenDialog(dto)))
                 .setHeader("Aktion");
-
-        Button neu = new Button("Konto anlegen", e -> oeffneDialog());
-
-        add(new H2("Benutzerverwaltung"), neu, grid);
 
         ladeBenutzer();
     }
@@ -62,6 +79,7 @@ public class BenutzerverwaltungView extends VerticalLayout {
         Select<SystemrolleDto> rolleFeld = new Select<>();
         rolleFeld.setLabel("Systemrolle");
         rolleFeld.setItems(SystemrolleDto.values());
+        rolleFeld.setItemLabelGenerator(r -> Anzeige.rolle(r.name()));
         rolleFeld.setValue(SystemrolleDto.MITARBEITENDE);
 
         dialog.add(new FormLayout(benutzernameFeld, emailFeld, passwordFeld, rolleFeld));
@@ -69,13 +87,12 @@ public class BenutzerverwaltungView extends VerticalLayout {
         Button speichern = new Button("Speichern", e -> {
             try {
                 benutzerkontoService.kontoAnlegen(email, emailFeld.getValue(), benutzernameFeld.getValue(), passwordFeld.getValue(), rolleFeld.getValue());
-                Notification.show("Konto angelegt");
+                Meldung.erfolg("Konto angelegt");
                 dialog.close();
                 ladeBenutzer();
 
             } catch (RuntimeException ex) {
-                Notification fehler = Notification.show(ex.getMessage());
-                fehler.addThemeVariants(NotificationVariant.LUMO_ERROR);
+               Meldung.fehler(ex.getMessage());
             }
         });
         Button abbrechen = new Button("Abbrechen", e -> dialog.close());
@@ -93,17 +110,18 @@ public class BenutzerverwaltungView extends VerticalLayout {
         Select<SystemrolleDto> rolleFeld = new Select<>();
         rolleFeld.setLabel("Systemrolle");
         rolleFeld.setItems(SystemrolleDto.values());
+        rolleFeld.setItemLabelGenerator(r -> Anzeige.rolle(r.name()));
         rolleFeld.setValue(SystemrolleDto.valueOf(benutzer.systemrolle()));
         dialog.add(rolleFeld);
 
         Button speichern = new Button("Speichern", e -> {
             try {
                 benutzerkontoService.systemrolleAendern(email, benutzer.email(), rolleFeld.getValue());
-                Notification.show("Rolle geändert", 3000, Notification.Position.TOP_CENTER);
+                Meldung.erfolg("Rolle geändert");
                 dialog.close();
                 ladeBenutzer();
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage(), 5000, Notification.Position.TOP_CENTER);
+                Meldung.fehler(ex.getMessage());
             }
         });
         dialog.getFooter().add(new Button("Abbrechen", e -> dialog.close()), speichern);

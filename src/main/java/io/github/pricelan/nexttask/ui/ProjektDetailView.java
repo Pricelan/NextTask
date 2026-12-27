@@ -11,7 +11,6 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -142,7 +141,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
             ladeMitglieder();
             ladeAufgaben();
         } catch (RuntimeException ex) {
-            Notification.show("Projekt nicht verfügbar", 5000, Notification.Position.TOP_CENTER);
+            Meldung.fehler("Projekt nicht verfügbar");
             event.forwardTo(StartseiteView.class);
         }
     }
@@ -177,12 +176,12 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
                 } else {
                     aufgabeService.aufgabeBearbeiten(email, aufgabe.id(), titelFeld.getValue(), beschreibungFeld.getValue(), statusFeld.getValue());
                 }
-                Notification.show("Aufgabe gespeichert");
+                Meldung.erfolg("Aufgabe gespeichert");
                 dialog.close();
                 ladeAufgaben();
                 ladeProjekt();
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Meldung.fehler(ex.getMessage());
             }
         });
         Button abbrechen = new Button("Abbrechen", e -> dialog.close());
@@ -200,16 +199,16 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
 
         Button hinzufuegen = new Button("Hinzufügen", e -> {
             if (auswahl.getValue() == null) {
-                Notification.show("Bitte eine Person auswählen");
+                Meldung.erfolg("Bitte eine Person auswählen");
                 return;
             }
             try {
                 mitgliedschaftService.mitgliedHinzufuegen(email, projektId, auswahl.getValue().email());
-                Notification.show("Mitarbeiter:in hinzugefügt");
+                Meldung.erfolg("Mitarbeiter:in hinzugefügt");
                 dialog.close();
                 ladeMitglieder();
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Meldung.fehler(ex.getMessage());
             }
         });
         dialog.getFooter().add(new Button("Abbrechen", e -> dialog.close()), hinzufuegen);

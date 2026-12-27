@@ -7,7 +7,6 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -62,10 +61,10 @@ public class ProjekteView extends VerticalLayout {
                     } else {
                         projektService.projektArchivieren(email, dto.id());
                     }
-                    Notification.show(dto.archiviert() ? "Projekt reaktiviert" : "Projekt archiviert", 3000, Notification.Position.TOP_CENTER);
+                    Meldung.erfolg(dto.archiviert() ? "Projekt reaktiviert" : "Projekt archiviert");
                     ladeProjekt();
                 } catch (RuntimeException ex) {
-                    Notification.show(ex.getMessage());
+                    Meldung.fehler(ex.getMessage());
                 }
             });
             return new HorizontalLayout(bearbeiten, umschalten);

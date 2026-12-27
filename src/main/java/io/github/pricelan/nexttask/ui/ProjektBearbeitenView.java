@@ -5,7 +5,6 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -42,10 +41,10 @@ public class ProjektBearbeitenView extends VerticalLayout implements HasUrlParam
         Button speichern = new Button("Speichern", e -> {
             try {
                 projektService.projektBearbeiten(email, projektId, nameFeld.getValue(), kundeFeld.getValue(), beschreibungFeld.getValue());
-                Notification.show("Projekt bearbeitet");
+                Meldung.erfolg("Projekt bearbeitet");
                 UI.getCurrent().navigate(ProjekteView.class);
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Meldung.fehler(ex.getMessage());
             }
         });
 
@@ -71,7 +70,7 @@ public class ProjektBearbeitenView extends VerticalLayout implements HasUrlParam
             kundeFeld.setValue(Objects.requireNonNullElse(projekt.kunde(), ""));
             beschreibungFeld.setValue(Objects.requireNonNullElse(projekt.beschreibung(), ""));
         } catch (RuntimeException ex) {
-            Notification.show("Projekt nicht verfügbar", 5000, Notification.Position.TOP_CENTER);
+            Meldung.fehler("Projekt nicht verfügbar");
             event.forwardTo(StartseiteView.class);
         }
     }

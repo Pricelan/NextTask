@@ -5,7 +5,6 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -35,10 +34,10 @@ public class ProjektAnlegenView extends VerticalLayout {
         Button speichern = new Button("Speichern", e -> {
             try {
                 projektService.projektAnlegen(email, nameFeld.getValue(), kundeFeld.getValue(), beschreibungFeld.getValue());
-                Notification.show("Projekt angelegt");
+                Meldung.erfolg("Projekt angelegt");
                 UI.getCurrent().navigate(ProjekteView.class);
             } catch (RuntimeException ex) {
-                Notification.show(ex.getMessage());
+                Meldung.fehler(ex.getMessage());
             }
         });
 
