@@ -1,19 +1,14 @@
 package io.github.pricelan.nexttask.service;
 
 import io.github.pricelan.nexttask.domain.*;
-import io.github.pricelan.nexttask.repository.AufgabeRepository;
-import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
-import io.github.pricelan.nexttask.repository.MitgliedschaftRepository;
-import io.github.pricelan.nexttask.repository.ProjektRepository;
+import io.github.pricelan.nexttask.repository.*;
 import io.github.pricelan.nexttask.service.dto.AufgabeDto;
 import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
 import io.github.pricelan.nexttask.service.dto.MeineAufgabenDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class AufgabeService {
@@ -22,12 +17,14 @@ public class AufgabeService {
     private final BenutzerkontoRepository benutzerkontoRepository;
     private final ProjektRepository projektRepository;
     private final MitgliedschaftRepository mitgliedschaftRepository;
+    private final ZuweisungRepository zuweisungRepository;
 
-    public AufgabeService(AufgabeRepository aufgabeRepository, BenutzerkontoRepository benutzerkontoRepository, ProjektRepository projektRepository, MitgliedschaftRepository mitgliedschaftRepository) {
+    public AufgabeService(AufgabeRepository aufgabeRepository, BenutzerkontoRepository benutzerkontoRepository, ProjektRepository projektRepository, MitgliedschaftRepository mitgliedschaftRepository, ZuweisungRepository zuweisungRepository) {
         this.aufgabeRepository = aufgabeRepository;
         this.benutzerkontoRepository = benutzerkontoRepository;
         this.projektRepository = projektRepository;
         this.mitgliedschaftRepository = mitgliedschaftRepository;
+        this.zuweisungRepository = zuweisungRepository;
     }
 
     private void pruefeMitglied(Projekt projekt, String email) {
@@ -101,6 +98,46 @@ public class AufgabeService {
         pruefeNichtArchiviert(projekt);
         aufgabe.bearbeiten(name, beschreibung);
         aufgabe.setAufgabenStatus(status);
+    }
+
+    @Transactional
+    public void zuweisungSetzen(String email, UUID aufgabeId, Set<String> zielEmails) {
+        Benutzerkonto handelnd = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+        Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId).orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
+        Projekt projekt = aufgabe.getProjekt();
+
+        if (!mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, handelnd)) {
+            throw new KeineBerechtigungException("Nur Mitglieder dieses Projekts dürfen das");
+        }
+        if (projekt.isArchiviert()) {
+            throw new IllegalStateException("Archivierte Projekte können nicht geändert werden");
+        }
+
+        Map<UUID, Benutzerkonto> ziele = new HashMap<>();
+        for (String zielEmail : zielEmails) {
+            Benutzerkonto ziel = benutzerkontoRepository.findByEmailIgnoreCase(zielEmail).orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+
+            if (!mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, ziel)) {
+                throw new IllegalArgumentException("Benutzer ist kein Mitglied des Projekts");
+            }
+            ziele.put(ziel.getId(), ziel);
+        }
+
+        Set<UUID> bleiben = new HashSet<>();
+        for (Zuweisung z : zuweisungRepository.findByAufgabe(aufgabe)) {
+            UUID kontoId = z.getBenutzerkonto().getId();
+            if (!ziele.containsKey(kontoId)) {
+                zuweisungRepository.delete(z);
+            } else {
+                bleiben.add(kontoId);
+            }
+        }
+
+        for (Benutzerkonto ziel : ziele.values()) {
+            if (!bleiben.contains(ziel.getId())) {
+                zuweisungRepository.save(new Zuweisung(ziel, aufgabe));
+            }
+        }
     }
 
 }
