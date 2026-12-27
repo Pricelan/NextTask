@@ -1,5 +1,8 @@
 package io.github.pricelan.nexttask.security;
 
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.login.LoginForm;
 import com.vaadin.flow.component.login.LoginI18n;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -26,7 +29,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         LoginI18n i18n = new LoginI18n();
 
         LoginI18n.Form form = new LoginI18n.Form();
-        form.setTitle("NextTask");
+        form.setTitle("");
         form.setUsername("E-Mail");
         form.setPassword("Passwort");
         form.setSubmit("Anmelden");
@@ -38,7 +41,19 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         i18n.setErrorMessage(fehlermeldung);
 
         loginForm.setI18n(i18n);
-        add(loginForm);
+        Span logo = new Span("NT");
+        logo.addClassName("nt-logo");
+
+        H1 titel = new H1("NextTask");
+        titel.addClassName("nt-login-titel");
+
+        Span untertitel = new Span("Bitte melden Sie sich an");
+        untertitel.addClassName("nt-untertitel");
+
+        Div karte = new Div(logo, titel, untertitel, loginForm);
+        karte.addClassNames("nt-karte", "nt-login-karte");
+        add(karte);
+
     }
 
     @Override
