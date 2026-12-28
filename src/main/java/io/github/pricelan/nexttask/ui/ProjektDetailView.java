@@ -4,6 +4,7 @@ package io.github.pricelan.nexttask.ui;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.grid.Grid;
@@ -30,8 +31,11 @@ import io.github.pricelan.nexttask.service.ProjektService;
 import io.github.pricelan.nexttask.service.dto.*;
 import jakarta.annotation.security.PermitAll;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Route("projekte/detail")
 @PageTitle("Projektdetails | NextTask")
@@ -66,7 +70,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         bearbeiten.addClickListener(e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, projektId.toString()));
         HorizontalLayout kopfzeile = new HorizontalLayout(titel, status, bearbeiten);
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
-        HorizontalLayout fortschrittZeile = new HorizontalLayout(fortschrittText,  fortschrittProzent);
+        HorizontalLayout fortschrittZeile = new HorizontalLayout(fortschrittText, fortschrittProzent);
         fortschrittZeile.setWidthFull();
         fortschrittZeile.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         add(kopfzeile);
@@ -85,6 +89,12 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         mitgliederKarte.addClassName("nt-karte");
         add(mitgliederKarte);
         aufgaben.addColumn(AufgabeDto::name).setHeader("Aufgabe");
+        aufgaben.addColumn(dto -> {
+            String namen = dto.zugewiesen().stream()
+                    .map(BenutzerAuswahlDto::benutzername)
+                    .collect(Collectors.joining(", "));
+            return namen.isEmpty() ? "-" : namen;
+        }).setHeader("Zugewiesen an");
         aufgaben.addComponentColumn(dto -> Anzeige.statusBadge(dto.status())).setHeader("Status");
         aufgaben.setItemDetailsRenderer(new ComponentRenderer<>(dto ->
                 new Span(Objects.requireNonNullElse(dto.beschreibung(), "Keine Beschreibung"))));
@@ -157,25 +167,41 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         Select<AufgabenStatusDto> statusFeld = new Select<>();
         statusFeld.setLabel("Status");
         statusFeld.setItems(AufgabenStatusDto.values());
-        statusFeld.setItemLabelGenerator(Anzeige::status);   // zeigt "in Bearbeitung" statt IN_BEARBEITUNG
+        statusFeld.setItemLabelGenerator(Anzeige::status);
+        MultiSelectComboBox<MitgliedDto> zuweisungFeld = new MultiSelectComboBox<>("Zugewiesen an");
+        List<MitgliedDto> mitglieder = mitgliedschaftService.findeMitglieder(email, projektId);
+        zuweisungFeld.setItems(mitglieder);
+        zuweisungFeld.setItemLabelGenerator(MitgliedDto::benutzername);
 
         if (neu) {
             statusFeld.setValue(AufgabenStatusDto.OFFEN);
-            statusFeld.setReadOnly(true);           // beim Anlegen immer "offen", wie im Mockup
+            statusFeld.setReadOnly(true);
         } else {
+            Set<String> bisher = aufgabe.zugewiesen().stream()
+                    .map(BenutzerAuswahlDto::email)
+                    .collect(Collectors.toSet());
+            zuweisungFeld.setValue(mitglieder.stream()
+                    .filter(m -> bisher.contains(m.email()))
+                    .collect(Collectors.toSet()));
             titelFeld.setValue(aufgabe.name());
             beschreibungFeld.setValue(Objects.requireNonNullElse(aufgabe.beschreibung(), ""));
             statusFeld.setValue(aufgabe.status());
         }
-        dialog.add(new FormLayout(titelFeld, beschreibungFeld, statusFeld));
+        dialog.add(new FormLayout(titelFeld, beschreibungFeld, statusFeld, zuweisungFeld));
 
         Button speichern = new Button("Speichern", e -> {
+            UUID aufgabeId;
             try {
                 if (neu) {
-                    aufgabeService.aufgabeAnlegen(email, projektId, titelFeld.getValue(), beschreibungFeld.getValue());
+                    aufgabeId = aufgabeService.aufgabeAnlegen(email, projektId, titelFeld.getValue(), beschreibungFeld.getValue());
                 } else {
                     aufgabeService.aufgabeBearbeiten(email, aufgabe.id(), titelFeld.getValue(), beschreibungFeld.getValue(), statusFeld.getValue());
+                    aufgabeId = aufgabe.id();
                 }
+                Set<String> zielEmails = zuweisungFeld.getValue().stream()
+                        .map(MitgliedDto::email)
+                        .collect(Collectors.toSet());
+                aufgabeService.zuweisungSetzen(email, aufgabeId, zielEmails);
                 Meldung.erfolg("Aufgabe gespeichert");
                 dialog.close();
                 ladeAufgaben();
@@ -199,7 +225,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
 
         Button hinzufuegen = new Button("Hinzufügen", e -> {
             if (auswahl.getValue() == null) {
-                Meldung.erfolg("Bitte eine Person auswählen");
+                Meldung.fehler("Bitte eine Person auswählen");
                 return;
             }
             try {
