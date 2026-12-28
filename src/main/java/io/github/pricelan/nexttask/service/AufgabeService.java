@@ -4,6 +4,7 @@ import io.github.pricelan.nexttask.domain.*;
 import io.github.pricelan.nexttask.repository.*;
 import io.github.pricelan.nexttask.service.dto.AufgabeDto;
 import io.github.pricelan.nexttask.service.dto.AufgabenStatusDto;
+import io.github.pricelan.nexttask.service.dto.BenutzerAuswahlDto;
 import io.github.pricelan.nexttask.service.dto.MeineAufgabenDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,7 +64,13 @@ public class AufgabeService {
 
         List<AufgabeDto> ergebnis = new ArrayList<>();
         for (Aufgabe aufgabe : aufgabeRepository.findByProjekt(projekt)) {
-            ergebnis.add(new AufgabeDto(aufgabe.getId(), aufgabe.getName(), aufgabe.getBeschreibung(), AufgabenStatusDto.valueOf(aufgabe.getAufgabenStatus().name())));
+            List<BenutzerAuswahlDto> zugewiesen = zuweisungRepository.findByAufgabe(aufgabe).stream()
+                    .map(z -> new BenutzerAuswahlDto(
+                            z.getBenutzerkonto().getBenutzername(),
+                            z.getBenutzerkonto().getEmail()))
+                    .toList();
+
+            ergebnis.add(new AufgabeDto(aufgabe.getId(), aufgabe.getName(), aufgabe.getBeschreibung(), AufgabenStatusDto.valueOf(aufgabe.getAufgabenStatus().name()), zugewiesen));
         }
         return ergebnis;
 
@@ -102,16 +109,12 @@ public class AufgabeService {
 
     @Transactional
     public void zuweisungSetzen(String email, UUID aufgabeId, Set<String> zielEmails) {
-        Benutzerkonto handelnd = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
+        benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzer nicht gefunden"));
         Aufgabe aufgabe = aufgabeRepository.findById(aufgabeId).orElseThrow(() -> new IllegalArgumentException("Aufgabe nicht gefunden"));
         Projekt projekt = aufgabe.getProjekt();
 
-        if (!mitgliedschaftRepository.existsByProjektAndBenutzerkonto(projekt, handelnd)) {
-            throw new KeineBerechtigungException("Nur Mitglieder dieses Projekts dürfen das");
-        }
-        if (projekt.isArchiviert()) {
-            throw new IllegalStateException("Archivierte Projekte können nicht geändert werden");
-        }
+        pruefeMitglied(projekt, email);
+        pruefeNichtArchiviert(projekt);
 
         Map<UUID, Benutzerkonto> ziele = new HashMap<>();
         for (String zielEmail : zielEmails) {
