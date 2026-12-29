@@ -70,10 +70,6 @@ public class Benutzerkonto {
         return systemrolle;
     }
 
-    public void setSystemrolle(Systemrolle systemrolle) {
-        this.systemrolle = systemrolle;
-    }
-
     public String getBenutzername() {
         return benutzername;
     }
