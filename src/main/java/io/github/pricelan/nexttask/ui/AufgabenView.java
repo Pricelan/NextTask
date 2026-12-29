@@ -56,7 +56,7 @@ public class AufgabenView extends VerticalLayout {
                     Meldung.erfolg("Status geändert");
                     ladeAufgaben();
                 } catch (RuntimeException ex) {
-                    Meldung.fehler(ex.getMessage());
+                    Meldung.fehler(ex);
                     ladeAufgaben();
                 }
             });

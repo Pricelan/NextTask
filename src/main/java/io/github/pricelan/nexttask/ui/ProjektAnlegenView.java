@@ -37,7 +37,7 @@ public class ProjektAnlegenView extends VerticalLayout {
                 Meldung.erfolg("Projekt angelegt");
                 UI.getCurrent().navigate(ProjekteView.class);
             } catch (RuntimeException ex) {
-                Meldung.fehler(ex.getMessage());
+                Meldung.fehler(ex);
             }
         });
 

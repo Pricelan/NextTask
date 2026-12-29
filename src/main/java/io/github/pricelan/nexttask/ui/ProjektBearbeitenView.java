@@ -44,7 +44,7 @@ public class ProjektBearbeitenView extends VerticalLayout implements HasUrlParam
                 Meldung.erfolg("Projekt bearbeitet");
                 UI.getCurrent().navigate(ProjekteView.class);
             } catch (RuntimeException ex) {
-                Meldung.fehler(ex.getMessage());
+                Meldung.fehler(ex);
             }
         });
 

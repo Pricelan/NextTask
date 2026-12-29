@@ -28,6 +28,7 @@ import jakarta.annotation.security.RolesAllowed;
 @RolesAllowed("ADMIN")
 public class BenutzerverwaltungView extends VerticalLayout {
 
+
     private final BenutzerkontoService benutzerkontoService;
     private final String email;
     private final Grid<BenutzerUebersichtDto> grid = new Grid<>(BenutzerUebersichtDto.class, false);
@@ -92,13 +93,11 @@ public class BenutzerverwaltungView extends VerticalLayout {
                 ladeBenutzer();
 
             } catch (RuntimeException ex) {
-               Meldung.fehler(ex.getMessage());
+                Meldung.fehler(ex);
             }
         });
         Button abbrechen = new Button("Abbrechen", e -> dialog.close());
-        dialog.getFooter().
-
-                add(abbrechen, speichern);
+        dialog.getFooter().add(abbrechen, speichern);
         dialog.open();
 
     }
@@ -112,7 +111,9 @@ public class BenutzerverwaltungView extends VerticalLayout {
         rolleFeld.setItems(SystemrolleDto.values());
         rolleFeld.setItemLabelGenerator(r -> Anzeige.rolle(r.name()));
         rolleFeld.setValue(SystemrolleDto.valueOf(benutzer.systemrolle()));
-        dialog.add(rolleFeld);
+        rolleFeld.setWidthFull();
+        dialog.setWidth("22rem");
+        dialog.add(new FormLayout(rolleFeld));
 
         Button speichern = new Button("Speichern", e -> {
             try {
@@ -121,7 +122,7 @@ public class BenutzerverwaltungView extends VerticalLayout {
                 dialog.close();
                 ladeBenutzer();
             } catch (RuntimeException ex) {
-                Meldung.fehler(ex.getMessage());
+                Meldung.fehler(ex);
             }
         });
         dialog.getFooter().add(new Button("Abbrechen", e -> dialog.close()), speichern);

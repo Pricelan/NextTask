@@ -212,7 +212,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
                 ladeAufgaben();
                 ladeProjekt();
             } catch (RuntimeException ex) {
-                Meldung.fehler(ex.getMessage());
+                Meldung.fehler(ex);
             }
         });
         Button abbrechen = new Button("Abbrechen", e -> dialog.close());
@@ -239,7 +239,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
                 dialog.close();
                 ladeMitglieder();
             } catch (RuntimeException ex) {
-                Meldung.fehler(ex.getMessage());
+                Meldung.fehler(ex);
             }
         });
         dialog.getFooter().add(new Button("Abbrechen", e -> dialog.close()), hinzufuegen);

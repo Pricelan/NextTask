@@ -66,7 +66,7 @@ public class ProjekteView extends VerticalLayout {
                     Meldung.erfolg(dto.archiviert() ? "Projekt reaktiviert" : "Projekt archiviert");
                     ladeProjekt();
                 } catch (RuntimeException ex) {
-                    Meldung.fehler(ex.getMessage());
+                    Meldung.fehler(ex);
                 }
             });
             return new HorizontalLayout(bearbeiten, umschalten);
