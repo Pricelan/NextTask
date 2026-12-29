@@ -8,11 +8,11 @@ import io.github.pricelan.nexttask.repository.BenutzerkontoRepository;
 import io.github.pricelan.nexttask.repository.MandantRepository;
 import io.github.pricelan.nexttask.service.dto.BenutzerInfoDto;
 import io.github.pricelan.nexttask.service.dto.BenutzerUebersichtDto;
-import io.github.pricelan.nexttask.service.dto.ProjektUebersichtDto;
 import io.github.pricelan.nexttask.service.dto.SystemrolleDto;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -20,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -145,13 +144,13 @@ class BenutzerkontoServiceTest {
         entityManager.clear();
 
         // Act
-        benutzerkontoService.passwortAendern(TOM, "alt123", "neu456");
+        benutzerkontoService.passwortAendern(TOM, "alt123", "neu456789");
         entityManager.flush();
         entityManager.clear();
 
         // Assert
         Benutzerkonto tom = benutzerkontoRepository.findByEmailIgnoreCase(TOM).orElseThrow();
-        assertThat(passwordEncoder.matches("neu456", tom.getPasswortHash())).isTrue();
+        assertThat(passwordEncoder.matches("neu456789", tom.getPasswortHash())).isTrue();
         assertThat(passwordEncoder.matches("alt123", tom.getPasswortHash())).isFalse();
     }
 
@@ -186,10 +185,49 @@ class BenutzerkontoServiceTest {
     }
 
     @Test
-    void nichtAdminDarfBenutzerlisteNichtSehen (){
+    void nichtAdminDarfBenutzerlisteNichtSehen() {
         // Act & Assert
-        assertThatThrownBy(()->benutzerkontoService.findeBenutzerImMandanten(LEA))
+        assertThatThrownBy(() -> benutzerkontoService.findeBenutzerImMandanten(LEA))
                 .isInstanceOf(KeineBerechtigungException.class);
 
     }
+
+    @Test
+    void ungueltigeEmailAbgelehnt() {
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(ADMIN, "team", "Leon Team", "hash12345", SystemrolleDto.MITARBEITENDE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("gültige E-Mail");
+    }
+
+    @Test
+    void keinLeeresFeldBenutzername() {
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(ADMIN, "tom.team@priceland.example", "   ", "hash12345", SystemrolleDto.PROJEKTLEITUNG))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Benutzernamen eingeben");
+    }
+
+    @Test
+    void leeresPasswortBeimKontoAnlegen() {
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.kontoAnlegen(ADMIN, "leon.team@priceland.example", "Leon Team", "", SystemrolleDto.MITARBEITENDE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Passwort muss");
+    }
+
+    @Test
+    void zuKurzesPasswortBeimAendern() {
+        // Arrange
+        benutzerkontoRepository.saveAndFlush(new Benutzerkonto(mandant, Systemrolle.MITARBEITENDE, TOM, passwordEncoder.encode("alt12345"), "Tom Team"));
+        entityManager.clear();
+
+        // Act & Assert
+        assertThatThrownBy(() -> benutzerkontoService.passwortAendern(TOM, "alt12345", "neu456"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Passwort muss");
+
+    }
+
 }
+
