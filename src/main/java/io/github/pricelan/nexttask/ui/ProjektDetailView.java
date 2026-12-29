@@ -68,8 +68,12 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         this.mitgliedschaftService = mitgliedschaftService;
         status.addClassName("nt-badge");
         bearbeiten.addClickListener(e -> UI.getCurrent().navigate(ProjektBearbeitenView.class, projektId.toString()));
-        HorizontalLayout kopfzeile = new HorizontalLayout(titel, status, bearbeiten);
-        kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        HorizontalLayout titelGruppe = new HorizontalLayout(titel,status);
+        titelGruppe.setAlignItems(FlexComponent.Alignment.CENTER);
+        HorizontalLayout kopfzeile = new HorizontalLayout(titelGruppe, bearbeiten);
+        kopfzeile.setAlignItems(Alignment.CENTER);
+        kopfzeile.setWidthFull();
+        kopfzeile.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         HorizontalLayout fortschrittZeile = new HorizontalLayout(fortschrittText, fortschrittProzent);
         fortschrittZeile.setWidthFull();
         fortschrittZeile.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
@@ -92,6 +96,7 @@ public class ProjektDetailView extends VerticalLayout implements HasUrlParameter
         aufgaben.addColumn(dto -> {
             String namen = dto.zugewiesen().stream()
                     .map(BenutzerAuswahlDto::benutzername)
+                    .sorted()
                     .collect(Collectors.joining(", "));
             return namen.isEmpty() ? "-" : namen;
         }).setHeader("Zugewiesen an");

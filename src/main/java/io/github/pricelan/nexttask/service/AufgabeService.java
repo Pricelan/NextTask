@@ -45,14 +45,13 @@ public class AufgabeService {
     public List<MeineAufgabenDto> findeMeineAufgaben(String email) {
         Benutzerkonto konto = benutzerkontoRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new IllegalArgumentException("Benutzerkonto nicht gefunden"));
         List<MeineAufgabenDto> ergebnis = new ArrayList<>();
-        for (Mitgliedschaft m : mitgliedschaftRepository.findByBenutzerkonto(konto)) {
-            Projekt projekt = m.getProjekt();
+        for (Zuweisung z : zuweisungRepository.findByBenutzerkonto(konto)) {
+            Aufgabe a = z.getAufgabe();
+            Projekt projekt = a.getProjekt();
             if (projekt.isArchiviert()) {
                 continue;
             }
-            for (Aufgabe a : aufgabeRepository.findByProjekt(projekt)) {
-                ergebnis.add(new MeineAufgabenDto(a.getId(), a.getName(), a.getBeschreibung(), AufgabenStatusDto.valueOf(a.getAufgabenStatus().name()), projekt.getId(), projekt.getName()));
-            }
+            ergebnis.add(new MeineAufgabenDto(a.getId(), a.getName(), a.getBeschreibung(), AufgabenStatusDto.valueOf(a.getAufgabenStatus().name()), projekt.getId(), projekt.getName()));
         }
         return ergebnis;
     }

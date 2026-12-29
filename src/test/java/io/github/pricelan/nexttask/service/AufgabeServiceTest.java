@@ -171,7 +171,8 @@ class AufgabeServiceTest {
     @Test
     void mitgliedSiehtAufgabenAusSeinemProjekt() {
         // Arrange
-        aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        UUID aufgabeId = aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        aufgabeService.zuweisungSetzen(LEA, aufgabeId, Set.of(LEA));
         entityManager.flush();
         entityManager.clear();
 
@@ -198,7 +199,8 @@ class AufgabeServiceTest {
     @Test
     void aufgabenArchivierterProjekteWerdenAusgeblendet() {
         // Arrange
-        aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        UUID aufgabeId = aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        aufgabeService.zuweisungSetzen(LEA, aufgabeId, Set.of(LEA));
         projektService.projektArchivieren(LEA, projektId);
         entityManager.flush();
         entityManager.clear();
@@ -278,7 +280,7 @@ class AufgabeServiceTest {
     @Test
     void nichtmitgliedAlsZielAbgelehnt() {
         // Arrange
-        UUID aufgabeId = aufgabeService.aufgabeAnlegen(LEA, projektId,"Testaufgabe","beschreibung");
+        UUID aufgabeId = aufgabeService.aufgabeAnlegen(LEA, projektId, "Testaufgabe", "beschreibung");
 
         // Act + Assert
         assertThatThrownBy(() -> aufgabeService.zuweisungSetzen(LEA, aufgabeId, Set.of(TOM)))
@@ -288,17 +290,30 @@ class AufgabeServiceTest {
     }
 
     @Test
-    void archiviertesProjektAbgelehnt(){
+    void archiviertesProjektAbgelehnt() {
         // Arrange
-        UUID aufgabeId = aufgabeService.aufgabeAnlegen(LEA, projektId,"Testaufgabe","beschreibung");
-        projektService.projektArchivieren(LEA,projektId);
+        UUID aufgabeId = aufgabeService.aufgabeAnlegen(LEA, projektId, "Testaufgabe", "beschreibung");
+        projektService.projektArchivieren(LEA, projektId);
 
         // Act + Assert
-        assertThatThrownBy(()-> aufgabeService.zuweisungSetzen(LEA, aufgabeId, Set.of(LEA)))
+        assertThatThrownBy(() -> aufgabeService.zuweisungSetzen(LEA, aufgabeId, Set.of(LEA)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Archiviert");
 
     }
 
+    @Test
+    void ohneZuweisungSiehtNichts() {
+        // Arrange
+        aufgabeService.aufgabeAnlegen(LEA, projektId, "name", "beschreibung");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Act + Assert
+        assertThat(aufgabeService.findeMeineAufgaben(LEA)).isEmpty();
+    }
 
 }
+
+
+

@@ -67,7 +67,7 @@ public class AufgabenView extends VerticalLayout {
         grid.addItemDoubleClickListener(e ->
                 UI.getCurrent().navigate(ProjektDetailView.class, e.getItem().projektId().toString()));
 
-        Span untertitel = new Span("Alle Aufgaben aus Ihren aktiven Projekten");
+        Span untertitel = new Span("Ihnen zugewiesene Aufgaben aus aktiven Projekten");
         untertitel.addClassName("nt-untertitel");
         HorizontalLayout kopf = new HorizontalLayout(new H2("Meine Aufgaben"), untertitel);
         kopf.setAlignItems(FlexComponent.Alignment.BASELINE);

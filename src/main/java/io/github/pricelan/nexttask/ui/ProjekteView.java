@@ -12,6 +12,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup;
+import com.vaadin.flow.component.radiobutton.RadioGroupVariant;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.security.AuthenticationContext;
@@ -36,6 +37,7 @@ public class ProjekteView extends VerticalLayout {
 
         boolean istProjektleitung = authenticationContext.hasRole("PROJEKTLEITUNG");
         filter.setItems("Aktiv", "Archiviert");
+        filter.addThemeVariants(RadioGroupVariant.AURA_HORIZONTAL);
         filter.setValue("Aktiv");
         filter.addValueChangeListener(e -> ladeProjekt());
 
